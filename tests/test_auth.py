@@ -81,3 +81,72 @@ def test_register_duplicate_email(client, monkeypatch):
     )
     assert response.status_code == 409
     assert b"An account with this email already exists." in response.data
+
+
+def test_login_invalid_credentials(client, monkeypatch):
+    monkeypatch.setattr("app.auth.get_user_by_email", lambda email: None)
+    response = client.post("/login", data={"email": "nobody@example.com", "password": "wrong"})
+    assert response.status_code == 401
+    assert b"Invalid email or password." in response.data
+
+
+def test_login_redirects_to_mfa_setup_when_no_secret(client, monkeypatch):
+    from werkzeug.security import generate_password_hash
+
+    user = {
+        "id": 1,
+        "name": "Asad",
+        "email": "asad@example.com",
+        "password": generate_password_hash("password123"),
+        "mfa_secret": None,
+    }
+    monkeypatch.setattr("app.auth.get_user_by_email", lambda email: user)
+
+    response = client.post("/login", data={"email": "asad@example.com", "password": "password123"})
+    assert response.status_code == 302
+    assert "/mfa/setup" in response.headers["Location"]
+
+
+def test_mfa_encryption_roundtrip(monkeypatch):
+    from cryptography.fernet import Fernet
+    from app.mfa import decrypt_mfa_secret, encrypt_mfa_secret, generate_totp_secret
+
+    monkeypatch.setenv("MFA_ENCRYPTION_KEY", Fernet.generate_key().decode())
+    secret = generate_totp_secret()
+    encrypted = encrypt_mfa_secret(secret)
+    assert encrypted != secret
+    assert decrypt_mfa_secret(encrypted) == secret
+
+
+def test_mfa_verify_and_logout(client, monkeypatch):
+    import pyotp
+    from cryptography.fernet import Fernet
+    from werkzeug.security import generate_password_hash
+    from app.mfa import encrypt_mfa_secret, generate_totp_secret
+
+    monkeypatch.setenv("MFA_ENCRYPTION_KEY", Fernet.generate_key().decode())
+    secret = generate_totp_secret()
+    encrypted = encrypt_mfa_secret(secret)
+
+    user = {
+        "id": 1,
+        "name": "Asad",
+        "email": "asad@example.com",
+        "password": generate_password_hash("password123"),
+        "mfa_secret": encrypted,
+    }
+    monkeypatch.setattr("app.auth.get_user_by_email", lambda email: user)
+    monkeypatch.setattr("app.auth.get_user_by_id", lambda uid: user)
+
+    login_res = client.post("/login", data={"email": "asad@example.com", "password": "password123"})
+    assert login_res.status_code == 302
+    assert "/mfa/verify" in login_res.headers["Location"]
+
+    code = pyotp.TOTP(secret).now()
+    verify_res = client.post("/mfa/verify", data={"code": code}, follow_redirects=True)
+    assert verify_res.status_code == 200
+    assert b"Login successful!" in verify_res.data
+
+    logout_res = client.post("/logout", follow_redirects=True)
+    assert logout_res.status_code == 200
+    assert b"You have been logged out." in logout_res.data

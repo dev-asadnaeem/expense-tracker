@@ -12,7 +12,16 @@
         <div class="container navbar-content">
             <a href="{{ url_for('main.index') }}" class="brand">Expense Tracker</a>
             <nav class="nav-links">
-                <a href="{{ url_for('auth.register') }}">Register</a>
+                {% if session.get('user_id') %}
+                    <span>Hi, {{ session.get('user_name', 'User') }}</span>
+                    <form method="POST" action="{{ url_for('auth.logout') }}" style="display: inline;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn-link">Logout</button>
+                    </form>
+                {% else %}
+                    <a href="{{ url_for('auth.login') }}">Login</a>
+                    <a href="{{ url_for('auth.register') }}">Register</a>
+                {% endif %}
                 {% block nav_links %}{% endblock %}
             </nav>
         </div>
