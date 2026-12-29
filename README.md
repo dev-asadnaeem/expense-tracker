@@ -69,3 +69,11 @@ expense-tracker/
 ## 8. Project Status
 
 Currently in the Planning Phase.
+
+## Design Documentation
+
+The following documents describe the system design and database structure, covering the database schema, entity relationships, application architecture, security, and data flow:
+
+1. [Database Design](docs/database-design.md)
+2. [Entity Relationship Diagram (ERD)](docs/erd.md)
+3. [System Architecture](docs/system-architecture.md)
