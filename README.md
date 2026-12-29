@@ -1,0 +1,71 @@
+# Expense Tracker
+
+## 1. Project Overview
+
+Expense Tracker is a web-based application that helps users manage and track their daily expenses.
+
+Users can create an account, securely log in using Multi-Factor Authentication (MFA), and manage their personal financial records.
+
+## 2. Problem Statement
+
+Managing daily expenses manually can be difficult. Users may forget their spending details and struggle to track where their money goes.
+
+This application provides a simple and secure platform to record, manage, and monitor expenses.
+
+## 3. Project Objectives
+
+- Allow users to register and log in securely.
+- Implement Multi-Factor Authentication (MFA).
+- Allow users to add new expenses.
+- Allow users to view their expense records.
+- Allow users to update and delete expenses.
+- Display total expenses on a dashboard.
+- Ensure users can only access their own financial records.
+
+## 4. Technologies Used
+
+| Technology | Purpose |
+|---|---|
+| HTML | Website structure |
+| CSS | Website styling |
+| JavaScript | Frontend functionality |
+| Python | Backend programming |
+| Flask | Web framework |
+| MySQL | Database |
+| Git | Version control |
+| GitHub | Code repository |
+
+## 5. Main Features
+
+1. User Registration
+2. User Login
+3. Multi-Factor Authentication
+4. Expense Dashboard
+5. Add Expense
+6. View Expenses
+7. Update Expense
+8. Delete Expense
+9. User Logout
+
+## 6. Project Structure
+
+```text
+expense-tracker/
+├── app/
+├── docs/
+├── tests/
+├── README.md
+├── requirements.txt
+└── .gitignore
+```
+
+## 7. Security
+
+- Passwords will be securely hashed.
+- MFA will be implemented using an authenticator application.
+- User data will be protected through authentication and authorization.
+- Sensitive credentials will not be committed to GitHub.
+
+## 8. Project Status
+
+Currently in the Planning Phase.
