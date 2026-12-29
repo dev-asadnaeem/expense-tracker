@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}My Expenses – Expense Tracker{% endblock %}
+
+{% block content %}
+<section class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h1>My Expenses</h1>
+        <a href="{{ url_for('expenses.add_expense') }}" class="btn-primary">+ Add Expense</a>
+    </div>
+
+    {% if expenses %}
+    <table style="width: 100%; border-collapse: collapse;">
+        <thead>
+            <tr>
+                <th style="text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--border);">Date</th>
+                <th style="text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--border);">Title</th>
+                <th style="text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--border);">Category</th>
+                <th style="text-align: right; padding: 0.5rem; border-bottom: 1px solid var(--border);">Amount</th>
+                <th style="text-align: right; padding: 0.5rem; border-bottom: 1px solid var(--border);">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for exp in expenses %}
+            <tr>
+                <td style="padding: 0.5rem; border-bottom: 1px solid var(--border);">{{ exp.expense_date }}</td>
+                <td style="padding: 0.5rem; border-bottom: 1px solid var(--border);">{{ exp.title }}</td>
+                <td style="padding: 0.5rem; border-bottom: 1px solid var(--border);">{{ exp.category }}</td>
+                <td style="padding: 0.5rem; border-bottom: 1px solid var(--border); text-align: right;">{{ "%.2f"|format(exp.amount) }}</td>
+                <td style="padding: 0.5rem; border-bottom: 1px solid var(--border); text-align: right;">
+                    <a href="{{ url_for('expenses.edit_expense', expense_id=exp.id) }}">Edit</a>
+                    <form method="POST" action="{{ url_for('expenses.remove_expense', expense_id=exp.id) }}" style="display: inline;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn-link">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>No expenses recorded yet. Click "+ Add Expense" to create your first one.</p>
+    {% endif %}
+</section>
+{% endblock %}
