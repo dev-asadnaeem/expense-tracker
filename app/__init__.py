@@ -41,4 +41,7 @@ def create_app(test_config=None):
     from app.routes import main_bp
     app.register_blueprint(main_bp)
 
+    from app.auth import auth_bp
+    app.register_blueprint(auth_bp)
+
     return app
