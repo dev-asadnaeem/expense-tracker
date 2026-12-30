@@ -137,3 +137,30 @@ def delete_expense(expense_id: int, user_id: int) -> bool:
         return cursor.rowcount > 0
     finally:
         cursor.close()
+
+
+def get_expense_summary_by_user(user_id: int):
+    """Return total spent, count, and category breakdown for the given user."""
+    db = get_db()
+    cursor = db.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            "SELECT COALESCE(SUM(amount), 0) AS total_amount, COUNT(*) AS total_count "
+            "FROM expenses WHERE user_id = %s",
+            (user_id,),
+        )
+        totals = cursor.fetchone()
+
+        cursor.execute(
+            "SELECT category, SUM(amount) AS category_total, COUNT(*) AS item_count "
+            "FROM expenses WHERE user_id = %s GROUP BY category ORDER BY category_total DESC",
+            (user_id,),
+        )
+        categories = cursor.fetchall()
+        return {
+            "total_amount": float(totals["total_amount"]),
+            "total_count": int(totals["total_count"]),
+            "categories": categories,
+        }
+    finally:
+        cursor.close()

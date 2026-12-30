@@ -5,6 +5,7 @@ from app.models import (
     create_expense,
     delete_expense,
     get_expense_by_id,
+    get_expense_summary_by_user,
     get_expenses_by_user,
     update_expense,
 )
@@ -49,6 +50,26 @@ def list_expenses():
     """Display all expenses for the logged-in user."""
     expenses = get_expenses_by_user(session["user_id"])
     return render_template("expenses.html", expenses=expenses)
+
+
+@expenses_bp.route("/dashboard")
+@login_required
+def dashboard():
+    """Display expense summary, category breakdown, and filtered history."""
+    user_id = session["user_id"]
+    selected_category = request.args.get("category", "").strip()
+    summary = get_expense_summary_by_user(user_id)
+    expenses = get_expenses_by_user(user_id)
+
+    if selected_category:
+        expenses = [e for e in expenses if e["category"].lower() == selected_category.lower()]
+
+    return render_template(
+        "dashboard.html",
+        summary=summary,
+        expenses=expenses,
+        selected_category=selected_category,
+    )
 
 
 @expenses_bp.route("/add", methods=["GET", "POST"])
