@@ -1,5 +1,3 @@
-import time
-from collections import defaultdict
 from functools import wraps
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
@@ -14,26 +12,6 @@ from app.mfa import (
 from app.models import create_user, get_user_by_email, get_user_by_id, set_user_mfa_secret
 
 auth_bp = Blueprint("auth", __name__)
-
-_MAX_ATTEMPTS = 5
-_WINDOW_SECONDS = 300
-_failed_attempts: dict[str, list[float]] = defaultdict(list)
-
-
-def _is_rate_limited(key: str) -> bool:
-    """Return True if key has exceeded _MAX_ATTEMPTS within _WINDOW_SECONDS."""
-    now = time.time()
-    recent = [t for t in _failed_attempts[key] if now - t < _WINDOW_SECONDS]
-    _failed_attempts[key] = recent
-    return len(recent) >= _MAX_ATTEMPTS
-
-
-def _record_failed_attempt(key: str) -> None:
-    _failed_attempts[key].append(time.time())
-
-
-def _clear_failed_attempts(key: str) -> None:
-    _failed_attempts.pop(key, None)
 
 
 def login_required(view):
@@ -85,19 +63,11 @@ def login():
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
-        rate_key = f"login:{request.remote_addr}:{email}"
-
-        if _is_rate_limited(rate_key):
-            flash("Too many failed attempts. Please try again in 5 minutes.", "error")
-            return render_template("login.html", email=email), 429
 
         user = get_user_by_email(email)
         if user is None or not check_password_hash(user["password"], password):
-            _record_failed_attempt(rate_key)
             flash("Invalid email or password.", "error")
             return render_template("login.html", email=email), 401
-
-        _clear_failed_attempts(rate_key)
 
         session.clear()
         session["pending_mfa_user_id"] = user["id"]

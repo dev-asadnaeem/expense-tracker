@@ -1,7 +1,7 @@
 import os
 from dotenv import load_dotenv
-from flask import Flask, render_template
-from flask_wtf.csrf import CSRFError, CSRFProtect
+from flask import Flask
+from flask_wtf.csrf import CSRFProtect
 
 load_dotenv()
 
@@ -46,17 +46,5 @@ def create_app(test_config=None):
 
     from app.expenses import expenses_bp
     app.register_blueprint(expenses_bp)
-
-    @app.errorhandler(404)
-    def not_found_error(error):
-        return render_template("404.html"), 404
-
-    @app.errorhandler(500)
-    def internal_error(error):
-        return render_template("500.html"), 500
-
-    @app.errorhandler(CSRFError)
-    def handle_csrf_error(error):
-        return render_template("404.html"), 400
 
     return app
