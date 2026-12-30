@@ -203,6 +203,7 @@ table tbody tr:hover {
     font-weight: 500;
     border: 1px solid transparent;
 }
+
 .flash-success {
     background-color: var(--success-bg);
     color: var(--success-text);
