@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard – Expense Tracker{% endblock %}
+
+{% block content %}
+<section class="card" style="margin-bottom: 1.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h1>Expense Dashboard</h1>
+        <a href="{{ url_for('expenses.add_expense') }}" class="btn-primary">+ Add Expense</a>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+        <div style="padding: 1rem; border: 1px solid var(--border); border-radius: 6px;">
+            <div style="color: var(--muted); font-size: 0.875rem;">Total Spent</div>
+            <div style="font-size: 1.5rem; font-weight: 700;">{{ "%.2f"|format(summary.total_amount) }}</div>
+        </div>
+        <div style="padding: 1rem; border: 1px solid var(--border); border-radius: 6px;">
+            <div style="color: var(--muted); font-size: 0.875rem;">Total Expenses</div>
+            <div style="font-size: 1.5rem; font-weight: 700;">{{ summary.total_count }}</div>
+        </div>
+        <div style="padding: 1rem; border: 1px solid var(--border); border-radius: 6px;">
+            <div style="color: var(--muted); font-size: 0.875rem;">Categories Used</div>
+            <div style="font-size: 1.5rem; font-weight: 700;">{{ summary.categories|length }}</div>
+        </div>
+    </div>
+
+    <h2>By Category</h2>
+    {% if summary.categories %}
+    <table style="width: 100%; border-collapse: collapse; margin-top: 0.5rem;">
+        <thead>
+            <tr>
+                <th style="text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--border);">Category</th>
+                <th style="text-align: right; padding: 0.5rem; border-bottom: 1px solid var(--border);">Count</th>
+                <th style="text-align: right; padding: 0.5rem; border-bottom: 1px solid var(--border);">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for cat in summary.categories %}
+            <tr>
+                <td style="padding: 0.5rem; border-bottom: 1px solid var(--border);">
+                    <a href="{{ url_for('expenses.dashboard', category=cat.category) }}">{{ cat.category }}</a>
+                </td>
+                <td style="padding: 0.5rem; border-bottom: 1px solid var(--border); text-align: right;">{{ cat.item_count }}</td>
+                <td style="padding: 0.5rem; border-bottom: 1px solid var(--border); text-align: right;">{{ "%.2f"|format(cat.category_total) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>No category data yet.</p>
+    {% endif %}
+</section>
+
+<section class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h2>Expense History{% if selected_category %} ({{ selected_category }}){% endif %}</h2>
+        {% if selected_category %}
+        <a href="{{ url_for('expenses.dashboard') }}">Clear Filter</a>
+        {% endif %}
+    </div>
+
+    {% if expenses %}
+    <table style="width: 100%; border-collapse: collapse;">
+        <thead>
+            <tr>
+                <th style="text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--border);">Date</th>
+                <th style="text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--border);">Title</th>
+                <th style="text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--border);">Category</th>
+                <th style="text-align: right; padding: 0.5rem; border-bottom: 1px solid var(--border);">Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for exp in expenses %}
+            <tr>
+                <td style="padding: 0.5rem; border-bottom: 1px solid var(--border);">{{ exp.expense_date }}</td>
+                <td style="padding: 0.5rem; border-bottom: 1px solid var(--border);">{{ exp.title }}</td>
+                <td style="padding: 0.5rem; border-bottom: 1px solid var(--border);">{{ exp.category }}</td>
+                <td style="padding: 0.5rem; border-bottom: 1px solid var(--border); text-align: right;">{{ "%.2f"|format(exp.amount) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>No expenses found.</p>
+    {% endif %}
+</section>
+{% endblock %}
