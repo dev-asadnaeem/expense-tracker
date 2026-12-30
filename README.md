@@ -26,14 +26,15 @@ This application provides a simple and secure platform to record, manage, and mo
 
 | Technology | Purpose |
 |---|---|
-| HTML | Website structure |
-| CSS | Website styling |
-| JavaScript | Frontend functionality |
-| Python | Backend programming |
-| Flask | Web framework |
-| MySQL | Database |
-| Git | Version control |
-| GitHub | Code repository |
+| React 18 + Vite 6 | Frontend SPA & build tool |
+| React Router 7 | Client-side routing |
+| Tailwind CSS 3 + Lucide Icons | Responsive UI styling & icons |
+| Python 3 + Flask 3.1.3 | Backend REST/JSON API & session auth |
+| MySQL 8.4 | Relational database |
+| `pyotp` + `qrcode` + `cryptography` | 6-digit TOTP MFA & encrypted secrets at rest |
+| `Flask-WTF` + `Werkzeug` | CSRF protection & password hashing |
+| `pytest` | Automated backend & security testing |
+| Git & GitHub + GitHub Actions | Version control & CI/CD to Azure |
 
 ## 5. Main Features
 
@@ -51,11 +52,16 @@ This application provides a simple and secure platform to record, manage, and mo
 
 ```text
 expense-tracker/
-├── app/
-├── docs/
-├── tests/
+├── .github/workflows/       # GitHub Actions Azure CI/CD
+├── client/                  # React + Vite + Tailwind CSS frontend
+│   └── src/
+│       ├── components/      # Layout, Toast, ExpenseFormModal
+│       └── pages/           # Login, Register, Dashboard, Expenses
+├── server/                  # Python + Flask + MySQL backend
+│   ├── app/                 # Blueprints, JSON API (/api/*), models, MFA
+│   └── tests/               # pytest test suite
+├── docs/                    # Database design, ERD, System Architecture
 ├── README.md
-├── requirements.txt
 └── .gitignore
 ```
 
