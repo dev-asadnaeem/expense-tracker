@@ -150,3 +150,48 @@ def test_mfa_verify_and_logout(client, monkeypatch):
     logout_res = client.post("/logout", follow_redirects=True)
     assert logout_res.status_code == 200
     assert b"You have been logged out." in logout_res.data
+
+
+def test_password_alone_does_not_log_in(client, monkeypatch):
+    from werkzeug.security import generate_password_hash
+
+    user = {
+        "id": 1,
+        "name": "Asad",
+        "email": "asad@example.com",
+        "password": generate_password_hash("password123"),
+        "mfa_secret": "encrypted-secret",
+    }
+    monkeypatch.setattr("app.auth.get_user_by_email", lambda email: user)
+
+    login_res = client.post("/login", data={"email": "asad@example.com", "password": "password123"})
+    assert login_res.status_code == 302
+    assert "/mfa/verify" in login_res.headers["Location"]
+
+    # Protected page must still reject until MFA is completed
+    exp_res = client.get("/expenses/")
+    assert exp_res.status_code == 302
+    assert "/login" in exp_res.headers["Location"]
+
+
+def test_wrong_mfa_code_rejected(client, monkeypatch):
+    from cryptography.fernet import Fernet
+    from werkzeug.security import generate_password_hash
+    from app.mfa import encrypt_mfa_secret, generate_totp_secret
+
+    monkeypatch.setenv("MFA_ENCRYPTION_KEY", Fernet.generate_key().decode())
+    secret = generate_totp_secret()
+    user = {
+        "id": 1,
+        "name": "Asad",
+        "email": "asad@example.com",
+        "password": generate_password_hash("password123"),
+        "mfa_secret": encrypt_mfa_secret(secret),
+    }
+    monkeypatch.setattr("app.auth.get_user_by_email", lambda email: user)
+    monkeypatch.setattr("app.auth.get_user_by_id", lambda uid: user)
+
+    client.post("/login", data={"email": "asad@example.com", "password": "password123"})
+    bad_mfa = client.post("/mfa/verify", data={"code": "000000"})
+    assert bad_mfa.status_code == 401
+    assert b"Invalid 6-digit authenticator code." in bad_mfa.data

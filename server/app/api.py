@@ -63,6 +63,7 @@ def api_register():
 
 @api_bp.route("/auth/login", methods=["POST"])
 def api_login():
+    session.clear()
     data = request.get_json(silent=True) or {}
     email = str(data.get("email", "")).strip().lower()
     password = str(data.get("password", ""))
@@ -77,7 +78,6 @@ def api_login():
         return jsonify({"error": "Invalid email or password."}), 401
 
     _clear_failed_attempts(rate_key)
-    session.clear()
     session["pending_mfa_user_id"] = user["id"]
 
     if not user.get("mfa_secret"):
