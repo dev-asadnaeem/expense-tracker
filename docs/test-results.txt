@@ -1,0 +1,39 @@
+============================= test session starts =============================
+platform win32 -- Python 3.15.1, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\asadw\Desktop\Techlogix\Expense Traker\venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\asadw\Desktop\Techlogix\Expense Traker\server
+configfile: pytest.ini
+collecting ... collected 30 items
+
+server\tests\test_api.py::test_api_expenses_requires_auth PASSED         [  3%]
+server\tests\test_api.py::test_api_register_password_mismatch PASSED     [  6%]
+server\tests\test_api.py::test_api_expenses_summary_route PASSED         [ 10%]
+server\tests\test_api.py::test_api_user_a_cannot_access_user_b_expense PASSED [ 13%]
+server\tests\test_api.py::test_api_wrong_password_many_times_never_reaches_mfa PASSED [ 16%]
+server\tests\test_api.py::test_api_wrong_password_after_correct_clears_pending_mfa PASSED [ 20%]
+server\tests\test_app.py::test_health_endpoint PASSED                    [ 23%]
+server\tests\test_app.py::test_index_page PASSED                         [ 26%]
+server\tests\test_auth.py::test_register_page_loads PASSED               [ 30%]
+server\tests\test_auth.py::test_register_missing_fields PASSED           [ 33%]
+server\tests\test_auth.py::test_register_short_password PASSED           [ 36%]
+server\tests\test_auth.py::test_register_password_mismatch PASSED        [ 40%]
+server\tests\test_auth.py::test_register_success PASSED                  [ 43%]
+server\tests\test_auth.py::test_register_duplicate_email PASSED          [ 46%]
+server\tests\test_auth.py::test_login_invalid_credentials PASSED         [ 50%]
+server\tests\test_auth.py::test_login_redirects_to_mfa_setup_when_no_secret PASSED [ 53%]
+server\tests\test_auth.py::test_mfa_encryption_roundtrip PASSED          [ 56%]
+server\tests\test_auth.py::test_mfa_verify_and_logout PASSED             [ 60%]
+server\tests\test_auth.py::test_password_alone_does_not_log_in PASSED    [ 63%]
+server\tests\test_auth.py::test_wrong_mfa_code_rejected PASSED           [ 66%]
+server\tests\test_expenses.py::test_expenses_requires_login PASSED       [ 70%]
+server\tests\test_expenses.py::test_list_expenses_shows_only_user_data PASSED [ 73%]
+server\tests\test_expenses.py::test_add_expense_success PASSED           [ 76%]
+server\tests\test_expenses.py::test_edit_expense_other_user_returns_404 PASSED [ 80%]
+server\tests\test_expenses.py::test_delete_expense_other_user_returns_404 PASSED [ 83%]
+server\tests\test_expenses.py::test_dashboard_requires_login PASSED      [ 86%]
+server\tests\test_expenses.py::test_dashboard_shows_summary_and_category_filter PASSED [ 90%]
+server\tests\test_security.py::test_404_error_page PASSED                [ 93%]
+server\tests\test_security.py::test_production_requires_secret_key PASSED [ 96%]
+server\tests\test_security.py::test_login_rate_limit PASSED              [100%]
+
+============================= 30 passed in 2.47s ==============================
