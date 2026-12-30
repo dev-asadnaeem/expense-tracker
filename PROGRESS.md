@@ -3,7 +3,7 @@
 ## Phase A: Feature Branches (Build, Test, Commit, Push)
 - [x] `1. feature/flask-setup` — Flask app factory, homepage, MySQL connection, production `SECRET_KEY` check, DB error logging (pushed to `origin/feature/flask-setup`)
 - [x] `2. feature/user-registration` — schema, registration, password hashing
-- [ ] `3. feature/authentication-mfa` — login, logout, mandatory TOTP MFA (`pyotp`, `qrcode`), encrypted secrets
+- [x] `3. feature/authentication-mfa` — login, logout, mandatory TOTP MFA (`pyotp`, `qrcode`), encrypted secrets
 - [ ] `4. feature/expense-crud` — add, view, edit, delete own expenses
 - [ ] `5. feature/dashboard` — categories, history, summaries
 - [ ] `6. feature/testing-security` — error pages, attempt limits, tests, manual login/MFA checklist and results

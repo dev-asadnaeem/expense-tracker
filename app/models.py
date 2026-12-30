@@ -44,3 +44,17 @@ def create_user(name: str, email: str, password: str) -> int:
         return cursor.lastrowid
     finally:
         cursor.close()
+
+
+def set_user_mfa_secret(user_id: int, encrypted_secret: str) -> None:
+    """Save an encrypted TOTP MFA secret for the given user."""
+    db = get_db()
+    cursor = db.cursor()
+    try:
+        cursor.execute(
+            "UPDATE users SET mfa_secret = %s WHERE id = %s",
+            (encrypted_secret, user_id),
+        )
+        db.commit()
+    finally:
+        cursor.close()
