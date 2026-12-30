@@ -160,7 +160,74 @@ def get_expense_summary_by_user(user_id: int):
         return {
             "total_amount": float(totals["total_amount"]),
             "total_count": int(totals["total_count"]),
-            "categories": categories,
+            "categories": [
+                {
+                    "category": c["category"],
+                    "category_total": float(c["category_total"]),
+                    "item_count": int(c["item_count"]),
+                }
+                for c in categories
+            ],
         }
+    finally:
+        cursor.close()
+
+
+ALLOWED_CATEGORIES = ("Food", "Transport", "Shopping", "Bills", "Education", "Other")
+
+
+def get_expenses_paginated(
+    user_id: int, search: str = "", category: str = "", page: int = 1, per_page: int = 10
+):
+    """Return paginated expenses and total count for a user with optional search/category filter."""
+    db = get_db()
+    cursor = db.cursor(dictionary=True)
+    try:
+        where_clauses = ["user_id = %s"]
+        params: list = [user_id]
+
+        if search:
+            where_clauses.append("title LIKE %s")
+            params.append(f"%{search}%")
+
+        if category:
+            where_clauses.append("category = %s")
+            params.append(category)
+
+        where_sql = " AND ".join(where_clauses)
+
+        cursor.execute(f"SELECT COUNT(*) AS total FROM expenses WHERE {where_sql}", tuple(params))
+        total = int(cursor.fetchone()["total"])
+
+        offset = (page - 1) * per_page
+        cursor.execute(
+            f"SELECT id, user_id, title, amount, category, expense_date, created_at "
+            f"FROM expenses WHERE {where_sql} ORDER BY expense_date DESC, id DESC LIMIT %s OFFSET %s",
+            tuple(params + [per_page, offset]),
+        )
+        items = cursor.fetchall()
+        for item in items:
+            item["amount"] = float(item["amount"])
+            if hasattr(item["expense_date"], "isoformat"):
+                item["expense_date"] = item["expense_date"].isoformat()
+            if hasattr(item.get("created_at"), "isoformat"):
+                item["created_at"] = item["created_at"].isoformat()
+        return items, total
+    finally:
+        cursor.close()
+
+
+def get_monthly_summary_by_user(user_id: int):
+    """Return monthly expense totals for the given user."""
+    db = get_db()
+    cursor = db.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            "SELECT DATE_FORMAT(expense_date, '%Y-%m') AS month, SUM(amount) AS total "
+            "FROM expenses WHERE user_id = %s GROUP BY month ORDER BY month ASC",
+            (user_id,),
+        )
+        rows = cursor.fetchall()
+        return [{"month": r["month"], "total": float(r["total"])} for r in rows]
     finally:
         cursor.close()

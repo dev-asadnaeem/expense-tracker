@@ -14,11 +14,14 @@ ENV/
 .env
 *.env.local
 
+# Node / React
+client/node_modules/
+client/dist/
+
 # IDE / OS
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
-
-# React Frontend (excluded on Flask branch)
-client/
+# React Frontend
+client/.vite/

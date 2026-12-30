@@ -8,10 +8,10 @@ This document outlines the system architecture for the Expense Tracker web appli
 
 | Layer | Technologies |
 |---|---|
-| **Frontend** | HTML, CSS, JavaScript |
-| **Backend** | Python, Flask |
-| **Database** | MySQL (`expense_tracker`) |
-| **Version Control** | Git, GitHub |
+| **Frontend (`client/`)** | React 18, Vite 6, React Router 7, Tailwind CSS 3, Lucide Icons, Fetch API |
+| **Backend (`server/`)** | Python 3, Flask 3.1.3, Werkzeug, Flask-WTF, `pyotp`, `qrcode`, `cryptography`, `gunicorn` |
+| **Database** | MySQL 8.4 (`expense_tracker`) |
+| **Version Control & CI/CD** | Git, GitHub, GitHub Actions (Azure Web App deployment) |
 
 ## 2. System Architecture Diagram
 
@@ -19,16 +19,16 @@ This document outlines the system architecture for the Expense Tracker web appli
 flowchart LR
     User(["User (Browser)"])
 
-    subgraph Frontend["Frontend (Client-Side)"]
-        UI["HTML / CSS"]
-        JS["JavaScript (Fetch / DOM)"]
+    subgraph Frontend["Frontend (client/ - React + Vite + Tailwind)"]
+        UI["React Components & Pages"]
+        JS["Fetch API (credentials: include)"]
     end
 
-    subgraph Backend["Backend (Python / Flask)"]
-        Routes["Flask Routes & Controllers"]
-        Auth["Auth & MFA (TOTP 6-Digit)"]
-        Session["Session Management"]
-        DataAccess["Database Access Layer"]
+    subgraph Backend["Backend (server/ - Python / Flask)"]
+        Routes["Flask JSON API (/api/*)"]
+        Auth["Auth & TOTP MFA (pyotp / Fernet)"]
+        Session["Signed Cookie Session"]
+        DataAccess["Parameterized SQL Layer"]
     end
 
     subgraph Database["Database (MySQL)"]

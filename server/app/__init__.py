@@ -47,6 +47,10 @@ def create_app(test_config=None):
     from app.expenses import expenses_bp
     app.register_blueprint(expenses_bp)
 
+    from app.api import api_bp
+    csrf.exempt(api_bp)
+    app.register_blueprint(api_bp)
+
     @app.errorhandler(404)
     def not_found_error(error):
         return render_template("404.html"), 404
