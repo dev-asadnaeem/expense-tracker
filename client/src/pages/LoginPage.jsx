@@ -16,6 +16,7 @@ export default function LoginPage({ onLoginSuccess, showToast }) {
 
   const handleLogin = async (e) => {
     e.preventDefault();
+    if (loading) return;
     setError('');
     if (!email.trim() || !password) {
       setError('Email and password are required.');
@@ -32,10 +33,17 @@ export default function LoginPage({ onLoginSuccess, showToast }) {
         setQrDataUri(setup.qr_data_uri);
         setSecret(setup.secret);
         setStep('mfa_setup');
-      } else {
+      } else if (res.status === 'mfa_verify_required') {
         setStep('mfa_verify');
+      } else {
+        setStep('credentials');
+        setError('Unexpected login response.');
       }
     } catch (err) {
+      setStep('credentials');
+      setQrDataUri('');
+      setSecret('');
+      setCode('');
       setError(err.message);
     } finally {
       setLoading(false);
@@ -44,6 +52,7 @@ export default function LoginPage({ onLoginSuccess, showToast }) {
 
   const handleMfaSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
     setError('');
     if (!/^\d{6}$/.test(code.trim())) {
       setError('Please enter a valid 6-digit authenticator code.');

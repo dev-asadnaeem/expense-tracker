@@ -5,7 +5,8 @@
 {% block content %}
 <section class="card">
     <h1>Log In</h1>
-    <form method="POST" action="{{ url_for('auth.login') }}" class="form-stack">
+    <div id="login-error" class="flash flash-error" style="display: none; margin-bottom: 1rem;"></div>
+    <form id="login-form" method="POST" action="{{ url_for('auth.login') }}" class="form-stack">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <div class="form-group">
@@ -18,7 +19,46 @@
             <input type="password" id="password" name="password" required>
         </div>
 
-        <button type="submit" class="btn-primary">Continue to MFA</button>
+        <button type="submit" id="login-submit" class="btn-primary">Continue to MFA</button>
     </form>
 </section>
+<script>
+(function () {
+    const form = document.getElementById('login-form');
+    const errorBox = document.getElementById('login-error');
+    const submitBtn = document.getElementById('login-submit');
+    let submitting = false;
+
+    form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (submitting) return;
+        submitting = true;
+        submitBtn.disabled = true;
+        errorBox.style.display = 'none';
+
+        try {
+            const res = await fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                credentials: 'same-origin',
+            });
+            if (res.redirected) {
+                window.location.href = res.url;
+                return;
+            }
+            const html = await res.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const flashErr = doc.querySelector('.flash-error');
+            errorBox.textContent = flashErr ? flashErr.textContent.trim() : 'Invalid email or password.';
+            errorBox.style.display = 'block';
+        } catch (err) {
+            errorBox.textContent = 'Unable to reach server. Please try again.';
+            errorBox.style.display = 'block';
+        } finally {
+            submitting = false;
+            submitBtn.disabled = false;
+        }
+    });
+})();
+</script>
 {% endblock %}

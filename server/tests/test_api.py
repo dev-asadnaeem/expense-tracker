@@ -63,3 +63,49 @@ def test_api_user_a_cannot_access_user_b_expense(client, monkeypatch):
 
     del_res = client.delete("/api/expenses/999")
     assert del_res.status_code == 404
+
+
+def test_api_wrong_password_many_times_never_reaches_mfa(client, monkeypatch):
+    from werkzeug.security import generate_password_hash
+    from app.auth import _failed_attempts
+
+    _failed_attempts.clear()
+    user = {
+        "id": 1,
+        "name": "Asad",
+        "email": "asad@example.com",
+        "password": generate_password_hash("correct123"),
+        "mfa_secret": "encrypted-secret",
+    }
+    monkeypatch.setattr("app.api.get_user_by_email", lambda email: user)
+
+    for i in range(6):
+        res = client.post("/api/auth/login", json={"email": "asad@example.com", "password": "wrong"})
+        assert res.status_code in (401, 429)
+        mfa_res = client.post("/api/auth/mfa/verify", json={"code": "123456"})
+        assert mfa_res.status_code == 401
+
+
+def test_api_wrong_password_after_correct_clears_pending_mfa(client, monkeypatch):
+    from werkzeug.security import generate_password_hash
+    from app.auth import _failed_attempts
+
+    _failed_attempts.clear()
+    user = {
+        "id": 1,
+        "name": "Asad",
+        "email": "asad@example.com",
+        "password": generate_password_hash("correct123"),
+        "mfa_secret": "encrypted-secret",
+    }
+    monkeypatch.setattr("app.api.get_user_by_email", lambda email: user)
+
+    ok_res = client.post("/api/auth/login", json={"email": "asad@example.com", "password": "correct123"})
+    assert ok_res.status_code == 200
+    assert ok_res.get_json()["status"] == "mfa_verify_required"
+
+    bad_res = client.post("/api/auth/login", json={"email": "asad@example.com", "password": "wrong"})
+    assert bad_res.status_code == 401
+
+    mfa_res = client.post("/api/auth/mfa/verify", json={"code": "123456"})
+    assert mfa_res.status_code == 401
