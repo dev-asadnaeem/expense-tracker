@@ -12,6 +12,7 @@
         <div class="container navbar-content">
             <a href="{{ url_for('main.index') }}" class="brand">Expense Tracker</a>
             <nav class="nav-links">
+                <a href="{{ url_for('auth.register') }}">Register</a>
                 {% block nav_links %}{% endblock %}
             </nav>
         </div>
