@@ -23,6 +23,5 @@ client/dist/
 .idea/
 .DS_Store
 Thumbs.db
-
-# React Frontend (excluded on Flask branch)
-client/
+# React Frontend
+client/.vite/
