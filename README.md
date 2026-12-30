@@ -74,7 +74,29 @@ expense-tracker/
 
 ## 8. Project Status
 
-Currently in the Planning Phase.
+Implementation complete across feature branches; ready for PR review and Azure deployment.
+
+## How to Run Locally
+
+```powershell
+# 1. Activate virtual environment
+.\venv\Scripts\Activate.ps1
+
+# 2. Install dependencies
+pip install -r requirements.txt
+
+# 3. Copy .env.example to .env and fill in your SECRET_KEY, MFA_ENCRYPTION_KEY, and MySQL credentials
+
+# 4. Apply schema.sql to MySQL, then run the app
+python run.py
+
+# 5. Run automated tests
+pytest -v
+```
+
+## AI Tools Used
+
+- **Antigravity**: Used for planning, ERD & system architecture documentation, Flask/MySQL feature scaffolding, security hardening, and `pytest` test creation.
 
 ## Design Documentation
 
