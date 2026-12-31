@@ -6,7 +6,7 @@ Status words: **PASS** tested and worked, **FAIL** error remains, **PENDING** ne
 
 ## 1. Current position
 
-The code and pipeline are fixed and tested on this computer. **The live app is not verified.** Azure, TiDB and GitHub settings could not be opened because those sites were not signed in.
+The code and pipeline are fixed and tested on this computer. **The live app is down: every page returns 503** at https://expense-traker-h5f0bff5fpe9e6fc.westus3-01.azurewebsites.net. The cause is confirmed (E7). The Azure setting that fixes it is saved; a new deployment is still needed. TiDB and GitHub settings have not been viewed.
 
 ## 2. Problems found
 
@@ -17,8 +17,8 @@ The code and pipeline are fixed and tested on this computer. **The live app is n
 | E3 | Database connection did not verify the server certificate | PASS locally, NOT TESTED on Azure |
 | E4 | `/login`, `/register`, `/expenses` opened the old pages instead of React | PASS locally |
 | E5 | `FLASK_DEBUG=1` could turn on debug mode in production | PASS |
-| E6 | The guessed Azure address does not exist | PENDING |
-| E7 | Two required Azure settings were not in the list of configured settings | PENDING |
+| E6 | The guessed Azure address does not exist | PASS, real address found |
+| E7 | The live app crashes at startup because its Python packages are not installed | FAIL, setting saved, needs a deployment |
 | E8 | Database error logs could include the user name and IP address | PASS |
 | E9 | Test tools were installed in production, and README setup steps were wrong | PASS |
 | E10 | `PROGRESS.md` had merge conflict markers committed in it | PASS |
@@ -92,9 +92,9 @@ The code and pipeline are fixed and tested on this computer. **The live app is n
 | Error number and date | E6, 2026-12-31 |
 | Where | Azure |
 | Error message | `Non-existent domain` for `expense-traker.azurewebsites.net` |
-| Root cause | Not confirmed. Newer Azure apps often get an address with extra characters and the region in it |
-| Solution | Copy "Default domain" from the App Service Overview page |
-| Result | PENDING |
+| Root cause | Azure gave the app a longer address that includes extra characters and the region |
+| Solution | Read "Default domain" on the Overview page: https://expense-traker-h5f0bff5fpe9e6fc.westus3-01.azurewebsites.net |
+| Result | PASS |
 | Prevention | The pipeline uses the address Azure returns, not a guess |
 
 ### E7
@@ -102,12 +102,14 @@ The code and pipeline are fixed and tested on this computer. **The live app is n
 | Field | Detail |
 |---|---|
 | Error number and date | E7, 2026-12-31 |
-| Where | Azure App Service |
-| Error message | None seen: Azure logs need sign-in |
-| Root cause | Not confirmed. Without the build setting Azure does not install the Python packages. Without the startup command it does not know to start `run:app` |
-| Solution | Check and set the values in section 5 |
-| Result | PENDING |
-| Prevention | The live check fails if either is missing |
+| Where | Azure App Service, live app |
+| Error message | `ModuleNotFoundError: No module named 'dotenv'`, then `ContainerStartupFailure`. Visitors see `503 Service Unavailable` |
+| Root cause | Confirmed in the Azure log. The deployment copied the files, but `SCM_DO_BUILD_DURING_DEPLOYMENT` is not set, so Azure never installed `requirements.txt`. The log also says `Could not find virtual environment directory /home/site/wwwroot/antenv` |
+| Solution | Add `SCM_DO_BUILD_DURING_DEPLOYMENT` = `true`, then deploy again. The setting only acts during a deployment, so a restart is not enough |
+| Result | FAIL until a new deployment passes. The setting was saved on 2026-12-31 |
+| Prevention | The pipeline now fails if the live app does not answer |
+
+The Startup Command was also empty and was set on 2026-12-31. This did not cause the crash, because Azure detected `run:app` by itself. It makes the start command and the 600 second timeout explicit.
 
 ### E8, E9, E10
 
@@ -136,17 +138,18 @@ The code and pipeline are fixed and tested on this computer. **The live app is n
 
 ## 5. Settings needed
 
-**Azure App Service `Expense-Traker`** (all PENDING, not viewed)
+**Azure App Service `Expense-Traker`** (two settings added on 2026-12-31, with the owner's approval)
 
-| Where | Value |
-|---|---|
-| Configuration, Startup Command | `gunicorn --bind=0.0.0.0 --timeout 600 run:app` |
-| Environment variables | `SCM_DO_BUILD_DURING_DEPLOYMENT` = `true` |
-| Configuration, Python version | 3.12, the version used in CI |
-| Configuration, HTTPS Only | On |
-| Overview | Azure for Students subscription and a free or low-cost pricing tier |
+| Where | Value needed | Found |
+|---|---|---|
+| Configuration, Startup Command | `gunicorn --bind=0.0.0.0 --timeout 600 run:app` | Was empty, now set, PASS |
+| Environment variables | `SCM_DO_BUILD_DURING_DEPLOYMENT` = `true` | Was missing, now set, PASS |
+| Configuration, Python version | 3.12, the version used in CI | 3.12, PASS |
+| Configuration, HTTPS Only | On | HTTP redirects to HTTPS, PASS |
+| Overview, pricing tier | Free or low cost | Free (F1), PASS |
+| Subscription | Azure for Students | "Azure Plan" subscription, described by the owner as the 1 month $200 free trial. **Does not match the assignment**: ask the mentor. End date not found |
 
-The eight existing settings are all read by the app. No certificate setting is needed.
+The only resources are the App Service and its free plan, so nothing unused is spending credit. All eight expected settings exist (names checked, values not viewed) and the app reads them all. No certificate setting is needed.
 
 **`MFA_ENCRYPTION_KEY` must match the key that encrypted the existing users.** Those users were copied from local MySQL. If the Azure key is different, their codes cannot be checked and login will fail for them. New users are not affected.
 
@@ -180,7 +183,8 @@ Run on Windows with Python 3.15, first with newer packages, then again with the 
 | Add, edit, delete expense | PASS locally | Integration test |
 | Data isolation | PASS locally | Second user got 404 |
 | Dashboard | PASS locally | Totals checked |
-| Production frontend, public access | NOT TESTED | Live URL not known |
+| Production frontend, public access | FAIL | 503 on every page |
+| Live health endpoint | FAIL | 503 |
 | Health endpoint | PASS locally | Returned 200 |
 | GitHub Actions CI (new version) | PENDING | Needs a push and pull request |
 | GitHub Actions CD (new version) | PENDING | Needs a merge |
@@ -201,7 +205,7 @@ The database tests used a temporary local database, which was removed. TLS was t
 | Phase 6: Deploy | PENDING |
 | Phase 7: Maintain, two issues and one fix after go-live | PENDING, nothing logged yet |
 | Repository link | PASS, the repository is public |
-| Live Azure URL | PENDING |
+| Live Azure URL | FAIL, address known but the app returns 503 |
 | README | PENDING, live URL to be added |
 | Demo script | PASS, see `DEMO_GUIDE.md` |
 
@@ -217,17 +221,18 @@ These are not fixed. They were found before go-live, so an issue about them must
 
 **Works:** backend, frontend build, MFA, data isolation and verified TLS on this computer.
 
-**Not proven:** anything on the live Azure app, and the new pipeline on GitHub.
+**Broken:** the live Azure app (E7).
+
+**Not proven:** the new pipeline on GitHub.
 
 **Manual steps left:**
 
-1. Sign in to Azure, TiDB Cloud and GitHub so the settings can be checked.
-2. Approve pushing the branch and opening the pull request.
-3. Set the Azure values in section 5 before merging.
-4. Approve the merge to `main`.
-5. Test sign-up and MFA on the live site with your phone.
-6. After the live app connects, remove the broad TiDB rule.
-7. Log two real findings from the live app and fix one.
+1. Sign in to TiDB Cloud so the firewall rules can be checked.
+2. Open the pull request. The branch is already pushed.
+3. Approve the merge to `main`.
+4. Test sign-up and MFA on the live site with your phone.
+5. After the live app connects, remove the broad TiDB rule.
+6. Log two real findings from the live app and fix one.
 
 ## 10. Action log
 
@@ -239,3 +244,7 @@ These are not fixed. They were found before go-live, so an issue about them must
 | 2026-12-31 | Opened Azure and TiDB in the browser | Sign-in pages, no settings viewed or changed |
 | 2026-12-31 | Checked the CA file | ISRG Root X1, valid to 2035, no private key |
 | 2026-12-31 | Changed the files in section 4 and ran the tests | Section 7 |
+| 2026-12-31 | Pushed `fix/azure-production-deployment` to GitHub | Done. Pull request not opened yet |
+| 2026-12-31 | Viewed Azure app, settings names, logs, resources and subscription | E7 confirmed. Nothing changed |
+| 2026-12-31 | Requested `/`, `/health`, `/login` and `/api/auth/me` on the live app | All returned 503 |
+| 2026-12-31 | Saved the Startup Command and `SCM_DO_BUILD_DURING_DEPLOYMENT` in Azure | Both saved. Existing settings not changed. Live app still down until the next deployment |
