@@ -3,10 +3,10 @@ import os
 import mysql.connector
 from flask import current_app, g
 
-# Public ISRG Root X1 certificate: the authority that signs TiDB Cloud's certificate.
-# It ships inside the app so the same path works on Windows, in CI and on Azure.
+# Public root certificates that sign Azure MySQL and TiDB Cloud certificates.
+# The file ships inside the app so the same path works on Windows, in CI and on Azure.
 DEFAULT_CA_PATH = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "certs", "isrgrootx1.pem")
+    os.path.join(os.path.dirname(__file__), "..", "certs", "database-ca.pem")
 )
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
