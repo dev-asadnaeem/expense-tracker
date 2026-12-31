@@ -3,6 +3,8 @@ from dotenv import load_dotenv
 from flask import Flask, render_template
 from flask_wtf.csrf import CSRFError, CSRFProtect
 
+from app.mfa import check_mfa_key
+
 load_dotenv()
 
 csrf = CSRFProtect()
@@ -17,6 +19,9 @@ def create_app(test_config=None):
 
     if is_production and not secret_key:
         raise RuntimeError("SECRET_KEY environment variable must be set in production.")
+    if is_production:
+        # Every login needs MFA, so a missing or malformed key must stop startup.
+        check_mfa_key()
 
     app.config.from_mapping(
         SECRET_KEY=secret_key or "dev-only-fallback-key-change-in-prod",
@@ -28,10 +33,14 @@ def create_app(test_config=None):
         MYSQL_USER=os.getenv("MYSQL_USER", "root"),
         MYSQL_PASSWORD=os.getenv("MYSQL_PASSWORD", ""),
         MYSQL_DATABASE=os.getenv("MYSQL_DATABASE", "expense_tracker"),
+        MYSQL_SSL_CA=os.getenv("MYSQL_SSL_CA"),
     )
 
     if test_config is not None:
         app.config.update(test_config)
+
+    if is_production:
+        app.debug = False  # never show debug output, even if FLASK_DEBUG=1 is set
 
     csrf.init_app(app)
 
