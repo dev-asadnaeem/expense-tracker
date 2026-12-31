@@ -14,6 +14,14 @@ def _get_fernet() -> Fernet:
     return Fernet(key.encode() if isinstance(key, str) else key)
 
 
+def check_mfa_key() -> None:
+    """Raise a clear error, without showing the key, if MFA_ENCRYPTION_KEY is unusable."""
+    try:
+        _get_fernet()
+    except ValueError:
+        raise RuntimeError("MFA_ENCRYPTION_KEY is not a valid Fernet key.") from None
+
+
 def generate_totp_secret() -> str:
     """Generate a new random Base32 TOTP secret."""
     return pyotp.random_base32()
