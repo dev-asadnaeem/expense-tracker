@@ -29,7 +29,7 @@ The production database is now Azure Database for MySQL. TiDB Cloud is no longer
 | E11 | Runs 6 and 7 could not deploy: the app was stopped by the free plan's daily quota | PASS, run 8 deployed |
 | E12 | TiDB refused the username and password saved in Azure | PASS, replaced by Azure MySQL |
 | E13 | The app could not reach Azure MySQL | PASS |
-| E14 | Values too large for the database caused error 500 | PASS locally, not deployed |
+| E14 | Values too large for the database caused error 500 | FAIL on the live app, fixed on the branch |
 | E15 | Wrong MFA codes had no attempt limit | PASS locally, not deployed |
 | E16 | Conflict markers left in an unused stylesheet | PASS |
 | E17 | Azure MySQL refused the password saved in the app settings | PASS |
@@ -174,8 +174,8 @@ The Startup Command was also empty and was set on 2026-12-31. This did not cause
 | Field | Detail |
 |---|---|
 | Error number and date | E14, 2026-12-31 |
-| Where | `POST /api/expenses`, `POST /api/auth/register` and the older form pages. Found in code review and proved locally, before go-live |
-| Error message | `500 Internal Server Error` |
+| Where | `POST /api/expenses`, `POST /api/auth/register` and the older form pages. Found in code review and proved locally before go-live, then confirmed by the owner on the live app |
+| Error message | `500 Internal Server Error`; the page shows `Request failed (500)` |
 | Root cause | The server did not check the limits of the database columns. An amount of 100000000, `nan` or `inf`, a title over 150 characters, a name over 100 or an email over 150 reached MySQL and was refused there |
 | Solution | `server/app/validation.py` checks these limits and answers 400 with a clear message |
 | Result | PASS locally, not deployed |
@@ -291,9 +291,13 @@ Run on Windows with Python 3.15, first with newer packages, then again with the 
 | Live login with the right password | PASS | Done by the owner; 200 |
 | Live MFA setup with a phone | PASS | Done by the owner; the code was accepted with 200 |
 | Live add expense, expense list and dashboard data | PASS | Done by the owner; 201 and 200, and the expense appears in the list |
-| Live edit, delete and logout | PENDING | Not seen yet |
-| Live second login, which asks only for a code | PENDING | Not seen yet |
-| Live wrong password on a real account, and a wrong MFA code | PENDING | Not seen yet |
+| Live edit, delete and logout | PASS | Done by the owner; each returned 200 |
+| Live wrong password on a real account | PASS | Refused with 401 |
+| Live limit on wrong passwords | PASS | After 5 wrong passwords the next login returned 429 |
+| Live second login, which asks only for a code | PASS | Done by the owner after the block ended; 200 |
+| Live wrong MFA code | PASS | Three wrong codes were refused with 401, then the right one was accepted |
+| Live missing limit on MFA codes (E15) | NOT TESTED | Only three wrong codes were tried, which is below the planned limit of five |
+| Live expense with a very large amount (E14) | FAIL | 500, and nothing was saved. The fix is on the branch and not live yet |
 | Add, edit, delete expense | PASS locally | Integration test |
 | Data isolation | PASS locally | Second user got 404 |
 | Dashboard | PASS locally | Totals checked |
@@ -327,17 +331,26 @@ The database tests used a temporary local database, which was removed. TLS was f
 
 E14 and E15 are fixed in code. One is left: the counter for wrong passwords and codes is in memory, so a restart clears it.
 
-**Works live:** all pages, the database connection with verified TLS, sign-up, login, MFA setup, adding and listing expenses, and refusal of requests without login.
+### Findings after go-live
+
+| # | Type | Finding on the live app | Status |
+|---|---|---|---|
+| 1 | Bug | Saving a very large amount shows `Request failed (500)` (E14) | Fixed on the branch, not live. Issue to be logged |
+| 2 | Improvement | When login is blocked, the page always says "try again in 5 minutes", not how much time is left. The owner had to retry four times | Open. Issue to be logged |
+
+## 9. Summary
+
+**Works live:** all pages, the database connection with verified TLS, sign-up, login, MFA setup, adding, listing, editing and deleting expenses, logout, the limit on wrong passwords, and refusal of requests without login.
 
 **Works locally only:** the fixes for E14 and E15.
 
-**Not proven yet:** live edit, delete, logout and second login, and a fully green deployment run.
+**Not proven yet:** the fixes for E14 and E15 on the live app, and a fully green deployment run.
 
 **Steps left:**
 
-1. The owner tests edit, delete, logout and a second login on the live app.
+1. The owner logs the two findings from section 8 as GitHub issues.
 2. The owner opens a pull request for `fix/input-and-mfa-limits` and merges it. That run should also be the first green deployment.
-3. Log two real findings from the live app as issues and fix one. E14 and E15 were found before go-live, so an issue about them must say so.
+3. Try the very large amount again on the live app. It should give a clear message instead of error 500.
 4. Before 27 January 2027, decide what to do with the MySQL server so it does not cost money.
 
 ## 10. Action log
@@ -364,3 +377,6 @@ E14 and E15 are fixed in code. One is left: the counter for wrong passwords and 
 | 2026-12-31 | The owner entered the database password again | Live database connected |
 | 2026-12-31 | Ran the live checks that need no password | All passed, section 7 |
 | 2026-12-31 | The owner signed up, logged in, set up MFA and added an expense on the live app | All worked |
+| 2026-12-31 | The owner edited and deleted the expense, logged out and entered wrong passwords | All worked; login was blocked after 5 wrong passwords |
+| 2026-12-31 | The owner logged in again after the block, with three wrong MFA codes and then the right one | Worked |
+| 2026-12-31 | The owner tried to save a very large amount on the live app | Error 500, which confirms E14 |
