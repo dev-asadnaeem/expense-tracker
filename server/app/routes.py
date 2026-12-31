@@ -1,5 +1,17 @@
 import os
-from flask import Blueprint, abort, current_app, jsonify, render_template, send_from_directory
+
+import mysql.connector
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    jsonify,
+    render_template,
+    request,
+    send_from_directory,
+)
+
+from app.db import get_db
 
 main_bp = Blueprint("main", __name__)
 
@@ -10,6 +22,10 @@ _DIST_CANDIDATES = [
 ]
 
 
+# React pages whose URLs are also used by the older Jinja2 pages.
+_REACT_PAGES = {"/login", "/register", "/expenses"}
+
+
 def _get_dist_dir():
     """Return the React build directory if index.html exists, else None."""
     if current_app.config.get("TESTING") and not current_app.config.get("SERVE_REACT_DIST"):
@@ -17,6 +33,16 @@ def _get_dist_dir():
     for candidate in _DIST_CANDIDATES:
         if os.path.isfile(os.path.join(candidate, "index.html")):
             return candidate
+    return None
+
+
+@main_bp.before_app_request
+def serve_react_pages():
+    """Let React win on shared URLs, so opening or refreshing them shows the React app."""
+    if request.method == "GET" and request.path.rstrip("/") in _REACT_PAGES:
+        dist_dir = _get_dist_dir()
+        if dist_dir:
+            return send_from_directory(dist_dir, "index.html")
     return None
 
 
@@ -33,6 +59,24 @@ def index():
 def health():
     """Simple health check endpoint."""
     return jsonify({"status": "ok"}), 200
+
+
+@main_bp.route("/health/db")
+def health_db():
+    """Check the database connection and tables without exposing any details."""
+    try:
+        cursor = get_db().cursor()
+        try:
+            cursor.execute("SELECT id FROM users LIMIT 1")
+            cursor.fetchall()
+            cursor.execute("SELECT id FROM expenses LIMIT 1")
+            cursor.fetchall()
+        finally:
+            cursor.close()
+    except mysql.connector.Error as err:
+        current_app.logger.error("Database health check failed: errno=%s", err.errno)
+        return jsonify({"status": "error", "database": "unavailable"}), 503
+    return jsonify({"status": "ok", "database": "ok"}), 200
 
 
 @main_bp.route("/assets/<path:filename>")
