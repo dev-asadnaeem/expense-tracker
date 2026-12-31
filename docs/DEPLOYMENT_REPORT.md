@@ -6,7 +6,7 @@ Status words: **PASS** tested and worked, **FAIL** error remains, **PENDING** ne
 
 ## 1. Current position
 
-**The live app is running and connected to its database.** Sign-up, login and MFA pass locally but are PENDING on the live app, because they need the owner's password and phone. The fixes for E14 and E15 are on the branch `fix/input-and-mfa-limits` and are not live yet.
+**The live app is running and connected to its database.** The owner signed up, logged in, set up MFA with a phone and saved an expense on the live app. The fixes for E14 and E15 are on the branch `fix/input-and-mfa-limits` and are not live yet.
 
 Live address: https://expense-traker-h5f0bff5fpe9e6fc.westus3-01.azurewebsites.net
 
@@ -287,10 +287,13 @@ Run on Windows with Python 3.15, first with newer packages, then again with the 
 | Live login with an unknown account | PASS | Refused with 401, after a database lookup |
 | Live MFA step without a password first | PASS | Refused with 401 |
 | Live HTTP address | PASS | Redirects to HTTPS |
-| Live sign-up with a real account | PENDING | Needs the owner |
-| Live login | PENDING | Needs the owner |
-| Live MFA with a phone | PENDING | Needs the owner |
-| Live add, edit, delete and dashboard | PENDING | Needs a logged-in account |
+| Live sign-up with a real account | PASS | Done by the owner; the server returned 201 |
+| Live login with the right password | PASS | Done by the owner; 200 |
+| Live MFA setup with a phone | PASS | Done by the owner; the code was accepted with 200 |
+| Live add expense, expense list and dashboard data | PASS | Done by the owner; 201 and 200, and the expense appears in the list |
+| Live edit, delete and logout | PENDING | Not seen yet |
+| Live second login, which asks only for a code | PENDING | Not seen yet |
+| Live wrong password on a real account, and a wrong MFA code | PENDING | Not seen yet |
 | Add, edit, delete expense | PASS locally | Integration test |
 | Data isolation | PASS locally | Second user got 404 |
 | Dashboard | PASS locally | Totals checked |
@@ -313,7 +316,7 @@ The database tests used a temporary local database, which was removed. TLS was f
 
 | Item | Status |
 |---|---|
-| Phase 6: Deploy | PENDING: live sign-up, login and MFA test, and a green pipeline run |
+| Phase 6: Deploy | PENDING: the app is live and used; a green pipeline run is missing |
 | Phase 7: Maintain, two issues and one fix after go-live | PENDING, nothing logged yet |
 | Repository link | PASS, the repository is public |
 | Live Azure URL | PASS, the app and database respond |
@@ -324,15 +327,15 @@ The database tests used a temporary local database, which was removed. TLS was f
 
 E14 and E15 are fixed in code. One is left: the counter for wrong passwords and codes is in memory, so a restart clears it.
 
-**Works live:** all pages, the API, the database connection with verified TLS, and refusal of requests without login.
+**Works live:** all pages, the database connection with verified TLS, sign-up, login, MFA setup, adding and listing expenses, and refusal of requests without login.
 
 **Works locally only:** the fixes for E14 and E15.
 
-**Not proven yet:** live sign-up, login, MFA and expenses, and a fully green deployment run.
+**Not proven yet:** live edit, delete, logout and second login, and a fully green deployment run.
 
 **Steps left:**
 
-1. The owner tests sign-up, login and MFA on the live app with a phone.
+1. The owner tests edit, delete, logout and a second login on the live app.
 2. The owner opens a pull request for `fix/input-and-mfa-limits` and merges it. That run should also be the first green deployment.
 3. Log two real findings from the live app as issues and fix one. E14 and E15 were found before go-live, so an issue about them must say so.
 4. Before 27 January 2027, decide what to do with the MySQL server so it does not cost money.
@@ -360,3 +363,4 @@ E14 and E15 are fixed in code. One is left: the counter for wrong passwords and 
 | 2026-12-31 | All 43 firewall rules finished | The error changed from 2003 to 1045 (E17) |
 | 2026-12-31 | The owner entered the database password again | Live database connected |
 | 2026-12-31 | Ran the live checks that need no password | All passed, section 7 |
+| 2026-12-31 | The owner signed up, logged in, set up MFA and added an expense on the live app | All worked |
