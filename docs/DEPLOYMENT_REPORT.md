@@ -6,7 +6,7 @@ Status words: **PASS** tested and worked, **FAIL** error remains, **PENDING** ne
 
 ## 1. Current position
 
-**The live app is running and connected to its database.** The owner signed up, logged in, set up MFA with a phone and saved an expense on the live app. The fixes for E14 and E15 are on the branch `fix/input-and-mfa-limits` and are not live yet.
+**The live app is running and connected to its database.** The owner signed up, logged in, set up MFA with a phone and saved an expense on the live app. The fixes for E14 and E15 went live with PR 24. Run 11 is the first fully green deployment.
 
 Live address: https://expense-traker-h5f0bff5fpe9e6fc.westus3-01.azurewebsites.net
 
@@ -29,8 +29,8 @@ The production database is now Azure Database for MySQL. TiDB Cloud is no longer
 | E11 | Runs 6 and 7 could not deploy: the app was stopped by the free plan's daily quota | PASS, run 8 deployed |
 | E12 | TiDB refused the username and password saved in Azure | PASS, replaced by Azure MySQL |
 | E13 | The app could not reach Azure MySQL | PASS |
-| E14 | Values too large for the database caused error 500 | FAIL on the live app, fixed on the branch |
-| E15 | Wrong MFA codes had no attempt limit | PASS locally, not deployed |
+| E14 | Values too large for the database caused error 500 | PASS, confirmed on the live app |
+| E15 | Wrong MFA codes had no attempt limit | PASS locally, deployed, NOT TESTED live |
 | E16 | Conflict markers left in an unused stylesheet | PASS |
 | E17 | Azure MySQL refused the password saved in the app settings | PASS |
 
@@ -178,7 +178,7 @@ The Startup Command was also empty and was set on 2026-12-31. This did not cause
 | Error message | `500 Internal Server Error`; the page shows `Request failed (500)` |
 | Root cause | The server did not check the limits of the database columns. An amount of 100000000, `nan` or `inf`, a title over 150 characters, a name over 100 or an email over 150 reached MySQL and was refused there |
 | Solution | `server/app/validation.py` checks these limits and answers 400 with a clear message |
-| Result | PASS locally, not deployed |
+| Result | PASS: the same amount gave 500 before PR 24 and 400 with a clear message after it |
 | Prevention | `server/tests/test_input_limits.py` |
 
 ### E15
@@ -190,7 +190,7 @@ The Startup Command was also empty and was set on 2026-12-31. This did not cause
 | Error message | None, which was the problem |
 | Root cause | Only wrong passwords were counted. Someone who knew a password could keep guessing codes |
 | Solution | 5 wrong codes in 5 minutes block that user's MFA step for up to 5 minutes. Logging in again does not reset the count |
-| Result | PASS locally, not deployed |
+| Result | PASS locally. Deployed with PR 24, but nobody has entered more than five wrong codes on the live app yet |
 | Prevention | `test_wrong_mfa_codes_are_limited_even_after_logging_in_again` |
 
 ### E16
@@ -296,8 +296,8 @@ Run on Windows with Python 3.15, first with newer packages, then again with the 
 | Live limit on wrong passwords | PASS | After 5 wrong passwords the next login returned 429 |
 | Live second login, which asks only for a code | PASS | Done by the owner after the block ended; 200 |
 | Live wrong MFA code | PASS | Three wrong codes were refused with 401, then the right one was accepted |
-| Live missing limit on MFA codes (E15) | NOT TESTED | Only three wrong codes were tried, which is below the planned limit of five |
-| Live expense with a very large amount (E14) | FAIL | 500, and nothing was saved. The fix is on the branch and not live yet |
+| Live limit on wrong MFA codes (E15) | NOT TESTED | Before the fix only three wrong codes were tried |
+| Live expense with a very large amount (E14) | PASS | 500 before the fix, 400 with a clear message after it. Tested by the owner |
 | Add, edit, delete expense | PASS locally | Integration test |
 | Data isolation | PASS locally | Second user got 404 |
 | Dashboard | PASS locally | Totals checked |
@@ -305,7 +305,7 @@ Run on Windows with Python 3.15, first with newer packages, then again with the 
 | Live health endpoint | PASS | `/health` returned 200 |
 | Health endpoint | PASS locally | Returned 200 |
 | GitHub Actions CI | PASS | Tests, build and Gunicorn in runs 5, 8 and 9 |
-| GitHub Actions CD | FAIL | Run 9 deployed, but its last check ran before the database was connected. No fully green run yet |
+| GitHub Actions CD | PASS | Run 11: tests, deployment and all three live checks. Runs 6 to 9 had failed (E11, E12, E13, E17) |
 
 The database tests used a temporary local database, which was removed. TLS was first tested against the real TiDB address with a made-up user name, so no password was used. The same test against the Azure MySQL server also accepted the certificate and refused the made-up user:
 
@@ -320,8 +320,8 @@ The database tests used a temporary local database, which was removed. TLS was f
 
 | Item | Status |
 |---|---|
-| Phase 6: Deploy | PENDING: the app is live and used; a green pipeline run is missing |
-| Phase 7: Maintain, two issues and one fix after go-live | PENDING, nothing logged yet |
+| Phase 6: Deploy | PASS |
+| Phase 7: Maintain, two issues and one fix after go-live | PENDING: two findings and one fix are done, but the GitHub issues are not logged yet |
 | Repository link | PASS, the repository is public |
 | Live Azure URL | PASS, the app and database respond |
 | README | PASS, live URL added |
@@ -335,23 +335,20 @@ E14 and E15 are fixed in code. One is left: the counter for wrong passwords and 
 
 | # | Type | Finding on the live app | Status |
 |---|---|---|---|
-| 1 | Bug | Saving a very large amount shows `Request failed (500)` (E14) | Fixed on the branch, not live. Issue to be logged |
+| 1 | Bug | Saving a very large amount shows `Request failed (500)` (E14) | Fixed in PR 24 and confirmed live. Issue to be logged. PR 24 says "Closes #24", which is its own number, so it closed no issue |
 | 2 | Improvement | When login is blocked, the page always says "try again in 5 minutes", not how much time is left. The owner had to retry four times | Open. Issue to be logged |
 
 ## 9. Summary
 
-**Works live:** all pages, the database connection with verified TLS, sign-up, login, MFA setup, adding, listing, editing and deleting expenses, logout, the limit on wrong passwords, and refusal of requests without login.
+**Works live:** the full pipeline, all pages, the database connection with verified TLS, sign-up, login, MFA setup, adding, listing, editing and deleting expenses, logout, the limit on wrong passwords, and refusal of requests without login.
 
-**Works locally only:** the fixes for E14 and E15.
-
-**Not proven yet:** the fixes for E14 and E15 on the live app, and a fully green deployment run.
+**Works locally, not tried live:** the limit on wrong MFA codes (E15).
 
 **Steps left:**
 
-1. The owner logs the two findings from section 8 as GitHub issues.
-2. The owner opens a pull request for `fix/input-and-mfa-limits` and merges it. That run should also be the first green deployment.
-3. Try the very large amount again on the live app. It should give a clear message instead of error 500.
-4. Before 27 January 2027, decide what to do with the MySQL server so it does not cost money.
+1. The owner logs the two findings from section 8 as GitHub issues and closes the first one with a note that PR 24 fixed it.
+2. Before 27 January 2027, decide what to do with the MySQL server so it does not cost money.
+3. Ask the mentor whether the free trial is accepted in place of Azure for Students.
 
 ## 10. Action log
 
@@ -380,3 +377,5 @@ E14 and E15 are fixed in code. One is left: the counter for wrong passwords and 
 | 2026-12-31 | The owner edited and deleted the expense, logged out and entered wrong passwords | All worked; login was blocked after 5 wrong passwords |
 | 2026-12-31 | The owner logged in again after the block, with three wrong MFA codes and then the right one | Worked |
 | 2026-12-31 | The owner tried to save a very large amount on the live app | Error 500, which confirms E14 |
+| 2026-12-31 | The owner opened and merged PR 24 | Run 11 was green: tests, deployment and live checks |
+| 2026-12-31 | The owner tried the very large amount again on the live app | Clear message, 400 instead of 500 |
