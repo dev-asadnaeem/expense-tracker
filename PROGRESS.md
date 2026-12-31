@@ -8,11 +8,8 @@
 - [x] `5. feature/dashboard` — categories, history, summaries
 - [x] `6. feature/testing-security` — error pages, attempt limits, tests, manual login/MFA checklist and results
 - [x] `7. feature/deployment` — `README.md` (including AI tools used), GitHub Actions deploy to Azure on merge to `main`
-<<<<<<< HEAD
+- [x] `8. feature/react-frontend-api` — Separate `client/` (React + Vite + Tailwind + Lucide) & `server/` (Flask JSON API, pagination, search, monthly chart)
 
-=======
-- [ ] `8. feature/react-frontend-api` — Separate `client/` (React + Vite + Tailwind + Lucide) & `server/` (Flask JSON API, pagination, search, monthly chart)
->>>>>>> origin/main
 ## Phase B: PRs, Intern Review & Merge (Starts when "intern added")
 - [x] PR 1: `feature/flask-setup` -> `main`
 - [x] PR 2: `feature/user-registration` -> `main`
