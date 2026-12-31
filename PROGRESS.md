@@ -18,4 +18,8 @@
 - [x] PR 5: `feature/dashboard` -> `main`
 - [x] PR 6: `feature/testing-security` -> `main`
 - [x] PR 7: `feature/deployment` -> `main`
-- [ ] Post-launch: Log 2 bugs/improvements as Issues and fix 1
+- [x] PR 23: Azure deployment pipeline and fixes -> `main`
+- [x] PR 24: input limits and MFA code limit -> `main` (first fully green deployment)
+- [x] Production database moved to Azure Database for MySQL; live app tested with a real account
+- [x] Post-launch: fix 1 finding (very large amount caused error 500)
+- [x] Post-launch: log the 2 findings as GitHub Issues (#25 fixed, #26 open)
