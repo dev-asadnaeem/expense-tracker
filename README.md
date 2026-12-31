@@ -30,7 +30,7 @@ This application provides a simple and secure platform to record, manage, and mo
 | React Router 7 | Client-side routing |
 | Tailwind CSS 3 + Lucide Icons | Responsive UI styling & icons |
 | Python 3 + Flask 3.1.3 | Backend REST/JSON API & session auth |
-| MySQL 8.4 (local), TiDB Cloud (production) | Relational database |
+| MySQL 8.4 (local), Azure Database for MySQL 8.4 (production) | Relational database |
 | `pyotp` + `qrcode` + `cryptography` | 6-digit TOTP MFA & encrypted secrets at rest |
 | `Flask-WTF` + `Werkzeug` | CSRF protection & password hashing |
 | `pytest` | Automated backend & security testing |
@@ -76,7 +76,7 @@ expense-tracker/
 
 Phases 1 to 5 (Plan, Design, Build, Review, Test) are complete. Phases 6 (Deploy) and 7 (Maintain) are in progress. The current state of every step is in the [Deployment Report](docs/DEPLOYMENT_REPORT.md).
 
-**Live URL:** to be added once the deployed app has been checked.
+**Live URL:** https://expense-traker-h5f0bff5fpe9e6fc.westus3-01.azurewebsites.net
 
 ## How to Run Locally
 
@@ -126,7 +126,7 @@ python -m pytest -v
 Pull request -> GitHub Actions: tests and build
 Merge to main -> GitHub Actions: tests and build -> deploy to Azure -> check the live app
 
-Browser --HTTPS--> Azure App Service (Gunicorn + Flask + React build) --verified TLS--> TiDB Cloud
+Browser --HTTPS--> Azure App Service (Gunicorn + Flask + React build) --verified TLS--> Azure Database for MySQL
 ```
 
 - The pipeline is [.github/workflows/deploy-azure.yml](.github/workflows/deploy-azure.yml).
