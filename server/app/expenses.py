@@ -9,6 +9,7 @@ from app.models import (
     get_expenses_by_user,
     update_expense,
 )
+from app.validation import expense_limit_error
 
 expenses_bp = Blueprint("expenses", __name__, url_prefix="/expenses")
 
@@ -30,6 +31,10 @@ def _parse_expense_form(form):
 
     if amount <= 0:
         return None, "Amount must be greater than zero."
+
+    limit_error = expense_limit_error(title, amount)
+    if limit_error:
+        return None, limit_error
 
     try:
         date.fromisoformat(expense_date)

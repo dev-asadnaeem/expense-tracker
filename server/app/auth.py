@@ -12,6 +12,7 @@ from app.mfa import (
     verify_totp_code,
 )
 from app.models import create_user, get_user_by_email, get_user_by_id, set_user_mfa_secret
+from app.validation import account_limit_error
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -58,6 +59,11 @@ def register():
 
         if not name or not email or not password or not confirm_password:
             flash("All fields are required.", "error")
+            return render_template("register.html", name=name, email=email), 400
+
+        limit_error = account_limit_error(name, email)
+        if limit_error:
+            flash(limit_error, "error")
             return render_template("register.html", name=name, email=email), 400
 
         if len(password) < 8:
@@ -159,12 +165,19 @@ def mfa_verify():
         return redirect(url_for("auth.login"))
 
     if request.method == "POST":
+        rate_key = f"mfa:{user_id}"
+        if _is_rate_limited(rate_key):
+            flash("Too many wrong codes. Please try again in 5 minutes.", "error")
+            return render_template("mfa_verify.html"), 429
+
         code = request.form.get("code", "").strip()
         secret = decrypt_mfa_secret(user["mfa_secret"])
         if not verify_totp_code(secret, code):
+            _record_failed_attempt(rate_key)
             flash("Invalid 6-digit authenticator code.", "error")
             return render_template("mfa_verify.html"), 401
 
+        _clear_failed_attempts(rate_key)
         session.pop("pending_mfa_user_id", None)
         session["user_id"] = user_id
         session["user_name"] = user["name"]

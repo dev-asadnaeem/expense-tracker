@@ -16,9 +16,9 @@ Read the first section until you can say it in your own words. Reviewers score h
 
 **Data isolation.** Every expense query includes `WHERE user_id = ...`, taken from the session and never from the browser. Another user's expense returns 404.
 
-**Database.** `users` and `expenses` are linked by a foreign key: one user has many expenses. TiDB Cloud speaks the MySQL protocol, so the same SQL works on local MySQL and in production.
+**Database.** `users` and `expenses` are linked by a foreign key: one user has many expenses. Production uses Azure Database for MySQL, the same MySQL 8.4 as on my computer, so the same SQL works in both places.
 
-**TLS.** The app is on Azure and the database is on AWS, so traffic crosses the internet. TLS encrypts it. The app also checks that the certificate is signed by a trusted authority and belongs to the right host name, so it cannot be tricked into talking to a fake server. The CA certificate in `server/certs` is public, so it is safe in GitHub.
+**TLS.** The app and the database are two separate Azure services that talk over public addresses. TLS encrypts that traffic. The app also checks that the certificate is signed by a trusted authority and belongs to the right host name, so it cannot be tricked into talking to a fake server. The CA certificate in `server/certs` is public, so it is safe in GitHub.
 
 **Pipeline.** A pull request runs tests and builds. A merge to `main` runs the same checks, then deploys, then opens the live app to confirm that Flask, React and the database all work. If any step fails, the run is red.
 
@@ -28,7 +28,7 @@ Before you start: open the live site once so it is awake, have your phone ready,
 
 | Time | Do | Say |
 |---|---|---|
-| 0:00 | Show the live URL | What the app is, and the three parts: React, Flask, TiDB |
+| 0:00 | Show the live URL | What the app is, and the three parts: React, Flask, MySQL |
 | 1:00 | Register a new user | Passwords are hashed, minimum 8 characters |
 | 2:00 | Log in with a wrong password, then the right one | The error does not say which field was wrong |
 | 2:45 | Scan the QR code, enter a wrong code, then the right one | How phone and server make the same code |
@@ -53,10 +53,12 @@ Before you start: open the live site once so it is awake, have your phone ready,
 
 **What if someone steals a password?** They still need the 6-digit code from the phone.
 
-**Why TiDB and not Azure MySQL?** Azure MySQL could not be created in the regions I tried on my subscription. TiDB is MySQL compatible, so I did not have to rewrite the queries.
+**Why did you move from TiDB to Azure MySQL?** TiDB refused the username and password saved in Azure. Azure MySQL could now be created in the same region as the app, within the free trial credit, so the app and database are in one place. The queries did not change.
+
+**Who can reach the database?** Its firewall allows only the outbound addresses of the app and my own computer. A password and verified TLS are still needed after that.
 
 **What is a publish profile, and is there something better?** It is a deployment credential stored in GitHub Secrets. OIDC is better because it uses short-lived tokens with no stored password. It needs an identity set up in Azure first.
 
-**What are the known limits?** Wrong passwords are limited to 5 in 5 minutes, but wrong MFA codes are not limited yet. The counter is kept in memory, so a restart clears it.
+**What are the known limits?** Wrong passwords are limited to 5 in 5 minutes, and wrong MFA codes the same way. The counter is kept in memory, so a restart clears it.
 
 **Did AI write this?** Say honestly which tools you used and for what (see the README), then explain any file they pick. Practise with `db.py`, `auth.py` and `deploy-azure.yml`.

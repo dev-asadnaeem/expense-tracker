@@ -6,22 +6,33 @@ Status words: **PASS** tested and worked, **FAIL** error remains, **PENDING** ne
 
 ## 1. Current position
 
-The code and pipeline are fixed and tested on this computer. **The live app is down: every page returns 503** at https://expense-traker-h5f0bff5fpe9e6fc.westus3-01.azurewebsites.net. The cause is confirmed (E7). The Azure setting that fixes it is saved; a new deployment is still needed. TiDB and GitHub settings have not been viewed.
+**The live app is running and connected to its database.** The owner signed up, logged in, set up MFA with a phone and saved an expense on the live app. The fixes for E14 and E15 are on the branch `fix/input-and-mfa-limits` and are not live yet.
+
+Live address: https://expense-traker-h5f0bff5fpe9e6fc.westus3-01.azurewebsites.net
+
+The production database is now Azure Database for MySQL. TiDB Cloud is no longer used by the app; nothing was deleted there.
 
 ## 2. Problems found
 
 | # | Problem | Status |
 |---|---|---|
 | E1 | Workflow runs 1 and 2 failed at "Install dependencies" | PASS, fixed earlier in PR 22 |
-| E2 | Run 4 was green but never checked that the app works | PENDING, fixed in code, needs a real run |
-| E3 | Database connection did not verify the server certificate | PASS locally, NOT TESTED on Azure |
+| E2 | Run 4 was green but never checked that the app works | PASS, runs 8 and 9 went red when the database check failed |
+| E3 | Database connection did not verify the server certificate | PASS, the live app connects with verified TLS |
 | E4 | `/login`, `/register`, `/expenses` opened the old pages instead of React | PASS locally |
 | E5 | `FLASK_DEBUG=1` could turn on debug mode in production | PASS |
 | E6 | The guessed Azure address does not exist | PASS, real address found |
-| E7 | The live app crashes at startup because its Python packages are not installed | FAIL, setting saved, needs a deployment |
+| E7 | The live app crashes at startup because its Python packages are not installed | PASS, fixed by run 8 |
 | E8 | Database error logs could include the user name and IP address | PASS |
 | E9 | Test tools were installed in production, and README setup steps were wrong | PASS |
 | E10 | `PROGRESS.md` had merge conflict markers committed in it | PASS |
+| E11 | Runs 6 and 7 could not deploy: the app was stopped by the free plan's daily quota | PASS, run 8 deployed |
+| E12 | TiDB refused the username and password saved in Azure | PASS, replaced by Azure MySQL |
+| E13 | The app could not reach Azure MySQL | PASS |
+| E14 | Values too large for the database caused error 500 | FAIL on the live app, fixed on the branch |
+| E15 | Wrong MFA codes had no attempt limit | PASS locally, not deployed |
+| E16 | Conflict markers left in an unused stylesheet | PASS |
+| E17 | Azure MySQL refused the password saved in the app settings | PASS |
 
 ## 3. Error details
 
@@ -46,7 +57,7 @@ The code and pipeline are fixed and tested on this computer. **The live app is d
 | Error message | None, which was the problem |
 | Root cause | The deploy job ended after uploading the files |
 | Solution | The package is started with Gunicorn before deploying, and `/health`, `/` and `/health/db` are checked on the live site afterwards |
-| Result | PENDING: needs a pull request run and a merge |
+| Result | PASS: runs 8 and 9 deployed, then went red because `/health/db` failed |
 | Prevention | A broken live app now makes the run fail |
 
 ### E3
@@ -57,8 +68,8 @@ The code and pipeline are fixed and tested on this computer. **The live app is d
 | Where | `server/app/db.py` |
 | Error message | None: the connection would have been encrypted without checking who the server was |
 | Root cause | No TLS options were passed to the database connector |
-| Solution | Any database that is not on the local computer now needs a trusted certificate and a matching host name. The public CA file is in `server/certs/isrgrootx1.pem` |
-| Result | PASS locally, NOT TESTED on Azure |
+| Solution | Any database that is not on the local computer now needs a trusted certificate and a matching host name. The public CA file is now `server/certs/database-ca.pem`, which covers Azure MySQL and TiDB |
+| Result | PASS, the live app connects with verified TLS |
 | Prevention | `test_remote_database_always_uses_verified_tls` |
 
 ### E4
@@ -106,7 +117,7 @@ The code and pipeline are fixed and tested on this computer. **The live app is d
 | Error message | `ModuleNotFoundError: No module named 'dotenv'`, then `ContainerStartupFailure`. Visitors see `503 Service Unavailable` |
 | Root cause | Confirmed in the Azure log. The deployment copied the files, but `SCM_DO_BUILD_DURING_DEPLOYMENT` is not set, so Azure never installed `requirements.txt`. The log also says `Could not find virtual environment directory /home/site/wwwroot/antenv` |
 | Solution | Add `SCM_DO_BUILD_DURING_DEPLOYMENT` = `true`, then deploy again. The setting only acts during a deployment, so a restart is not enough |
-| Result | FAIL until a new deployment passes. The setting was saved on 2026-12-31 |
+| Result | PASS: after run 8, `/`, `/login` and `/health` returned 200 |
 | Prevention | The pipeline now fails if the live app does not answer |
 
 The Startup Command was also empty and was set on 2026-12-31. This did not cause the crash, because Azure detected `run:app` by itself. It makes the start command and the 600 second timeout explicit.
@@ -122,6 +133,82 @@ The Startup Command was also empty and was set on 2026-12-31. This did not cause
 | Result | PASS | PASS | PASS |
 | Prevention | A test checks the log text | CI installs from these files | Search for `<<<<<<<` before committing |
 
+### E11
+
+| Field | Detail |
+|---|---|
+| Error number and date | E11, 2026-12-31 |
+| Where | GitHub Actions runs 6 and 7, step "Deploy to Azure Web App" |
+| Error message | `Site Disabled (CODE: 403)`; Azure showed the app status "Quota exceeded" |
+| Root cause | The free F1 plan has a daily CPU quota. When it is used up, Azure stops the app and refuses deployments |
+| Solution | Waited until the app was available again, then run 8 deployed. No paid plan was bought |
+| Result | PASS |
+| Prevention | Do not refresh or test the live app more than needed. It can happen again on this plan |
+
+### E12
+
+| Field | Detail |
+|---|---|
+| Error number and date | E12, 2026-12-31 |
+| Where | Live app, `/health/db` |
+| Error message | `errno=1045` in the Azure log (access denied) |
+| Root cause | TiDB refused the username and password pair saved in Azure. The values were not viewed, so which one was wrong is not known |
+| Solution | The owner chose to move to Azure Database for MySQL instead |
+| Result | PASS: TiDB is no longer used |
+| Prevention | The pipeline checks the live database after every deployment |
+
+### E13
+
+| Field | Detail |
+|---|---|
+| Error number and date | E13, 2026-12-31 |
+| Where | Live app, `/health/db` |
+| Error message | `errno=2003` in the Azure log (cannot connect), after about 11 seconds |
+| Root cause | The MySQL firewall did not yet allow the app. The app can use any of 43 outbound addresses, and Azure adds the rules one at a time, about one per minute |
+| Solution | One single-address rule for each of the 43 addresses. "Allow access from any Azure service" stays off, because it would let other customers' Azure services reach the server |
+| Result | PASS: `errno=2003` stopped before all rules were in place, and all 43 rules now exist |
+| Prevention | If the App Service plan changes, its addresses can change too, so compare them with the firewall rules |
+
+### E14
+
+| Field | Detail |
+|---|---|
+| Error number and date | E14, 2026-12-31 |
+| Where | `POST /api/expenses`, `POST /api/auth/register` and the older form pages. Found in code review and proved locally before go-live, then confirmed by the owner on the live app |
+| Error message | `500 Internal Server Error`; the page shows `Request failed (500)` |
+| Root cause | The server did not check the limits of the database columns. An amount of 100000000, `nan` or `inf`, a title over 150 characters, a name over 100 or an email over 150 reached MySQL and was refused there |
+| Solution | `server/app/validation.py` checks these limits and answers 400 with a clear message |
+| Result | PASS locally, not deployed |
+| Prevention | `server/tests/test_input_limits.py` |
+
+### E15
+
+| Field | Detail |
+|---|---|
+| Error number and date | E15, 2026-12-31 |
+| Where | MFA verification. Found in code review and proved locally, before go-live |
+| Error message | None, which was the problem |
+| Root cause | Only wrong passwords were counted. Someone who knew a password could keep guessing codes |
+| Solution | 5 wrong codes in 5 minutes block that user's MFA step for up to 5 minutes. Logging in again does not reset the count |
+| Result | PASS locally, not deployed |
+| Prevention | `test_wrong_mfa_codes_are_limited_even_after_logging_in_again` |
+
+### E16
+
+`app/static/css/style.css` still had three merge conflict marker lines. The current pages do not use this file. The lines were removed on 2026-12-31 and the tests passed before and after: PASS.
+
+### E17
+
+| Field | Detail |
+|---|---|
+| Error number and date | E17, 2026-12-31 |
+| Where | Live app, `/health/db`, as soon as E13 was solved |
+| Error message | `errno=1045` in the Azure log (access denied) |
+| Root cause | `MYSQL_PASSWORD` in App Service was not the server's password. The same user name worked from the owner's computer. The value was not viewed, so whether it was old or mistyped is not known |
+| Solution | The owner entered the password again in a prompt that shows only stars. It was not displayed or stored in any file |
+| Result | PASS: after the restart, `/health/db` returned 200 |
+| Prevention | Check `/health/db` after changing any database setting. 2003 means the server cannot be reached; 1045 means a wrong user name or password |
+
 ## 4. Files changed
 
 | File | Change |
@@ -131,7 +218,10 @@ The Startup Command was also empty and was set on 2026-12-31. This did not cause
 | `server/app/__init__.py` | Debug off and MFA key checked in production |
 | `server/app/mfa.py` | Clear error for a missing or invalid MFA key |
 | `server/app/routes.py` | React pages win on shared addresses; new `/health/db` |
-| `server/certs/isrgrootx1.pem` | Public CA certificate |
+| `server/certs/database-ca.pem` | Public CA certificates for Azure MySQL and TiDB |
+| `server/app/validation.py` | Limits that match the database columns |
+| `server/app/api.py`, `server/app/auth.py`, `server/app/expenses.py` | Use the limits; count wrong MFA codes |
+| `server/tests/test_input_limits.py` | Tests for E14 and E15 |
 | `server/requirements.txt`, `server/requirements-dev.txt` | Production and test packages separated |
 | `server/tests/test_production.py`, `server/tests/test_integration_db.py` | New tests |
 | `.env.example`, `README.md`, `PROGRESS.md`, `docs/DEMO_GUIDE.md` | Documentation |
@@ -147,21 +237,32 @@ The Startup Command was also empty and was set on 2026-12-31. This did not cause
 | Configuration, Python version | 3.12, the version used in CI | 3.12, PASS |
 | Configuration, HTTPS Only | On | HTTP redirects to HTTPS, PASS |
 | Overview, pricing tier | Free or low cost | Free (F1), PASS |
-| Subscription | Azure for Students | "Azure Plan" subscription, described by the owner as the 1 month $200 free trial. **Does not match the assignment**: ask the mentor. End date not found |
+| Subscription | Azure for Students | "Azure Plan" subscription, described by the owner as the 1 month $200 free trial. **Does not match the assignment**: ask the mentor. The credit ends on 27 January 2027 |
 
-The only resources are the App Service and its free plan, so nothing unused is spending credit. All eight expected settings exist (names checked, values not viewed) and the app reads them all. No certificate setting is needed.
+The resources are the App Service, its free plan and the MySQL server. Deleting nothing was needed.
 
-**`MFA_ENCRYPTION_KEY` must match the key that encrypted the existing users.** Those users were copied from local MySQL. If the Azure key is different, their codes cannot be checked and login will fail for them. New users are not affected.
+**Azure MySQL server** (created on 2026-12-31 with the owner's approval)
+
+| Item | Value |
+|---|---|
+| Size | Burstable B1ms, 20 GB, MySQL 8.4, same region as the app |
+| Cost | Azure estimated $14.71 a month, before the free allowance shown in the form (750 hours and 32 GB). $200 credit was unused |
+| Encryption | TLS is required |
+| Extras that cost money | High availability, geo-redundant backup and storage autogrow are off |
+| App settings | `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_DATABASE` changed; the owner entered `MYSQL_PASSWORD` |
+| Data | New empty tables from `server/schema.sql`. The owner decided the old data was not needed |
+
+After 27 January 2027 the account may need an upgrade to pay-as-you-go, and the server can then cost money.
+
+**`MFA_ENCRYPTION_KEY`:** the new database started empty, so no existing user depends on an older key. Changing the key later would lock out every user.
 
 **GitHub Secrets:** `AZURE_WEBAPP_NAME` and `AZURE_WEBAPP_PUBLISH_PROFILE`. The successful deploy step in run 4 used both.
 
 **OIDC** is not set up. It would need an Azure identity, a federated credential for this repository's `production` environment, the Website Contributor role on the app, and three GitHub values: client ID, tenant ID and subscription ID. A student account may not be allowed to create the identity.
 
-**TiDB firewall:** the CSV has 43 address rows. The saved rules have not been viewed. Keep the broad rule until the specific rules are saved and the live app connects. Removing it is the last step.
-
 ## 6. Database compatibility
 
-Checked by reading `schema.sql` and every query; no change was needed. Data types, the foreign key, unique email, transactions, `DATE_FORMAT` and `LIMIT/OFFSET` are all supported by TiDB. IDs in TiDB may skip numbers, which is normal. No migration was run and no existing data was changed.
+Production and local development both use MySQL 8.4, so no query was changed. `server/schema.sql` only creates what is missing; it does not drop or change existing tables.
 
 ## 7. Test results
 
@@ -170,26 +271,43 @@ Run on Windows with Python 3.15, first with newer packages, then again with the 
 | Test | Status | Evidence |
 |---|---|---|
 | Existing tests before changes | PASS | 31 passed |
-| All tests after changes, with local MySQL | PASS | 46 passed |
+| All tests after the first changes, with local MySQL | PASS | 46 passed |
+| All tests now, with local MySQL | PASS | 55 passed |
 | Python dependencies, pinned versions | PASS | Installed in a temporary environment; 46 passed again |
 | Flask startup | PASS | Production settings test |
-| Gunicorn | NOT TESTED | Does not run on Windows; CI starts it |
+| Gunicorn | PASS | Started in GitHub Actions on Linux |
 | React build | PASS | `npm run build` |
 | Database TLS | PASS | See below |
-| Database connection with real credentials | NOT TESTED | Needs the live app |
+| Database connection with real credentials | PASS | Live `/health/db` returned 200 four times in a row |
 | Registration, login, wrong password | PASS locally | Integration test |
 | MFA setup, valid and invalid codes | PASS locally | Integration test with generated codes |
-| MFA with a real phone on the live app | PENDING | Needs you |
+| Live pages and their JavaScript and CSS files | PASS | `/`, `/login`, `/register` and `/expenses` returned 200 |
+| Live private data without login | PASS | `/api/auth/me`, `/api/expenses` and the summary returned 401 |
+| Live sign-up with empty fields | PASS | Refused with 400 |
+| Live login with an unknown account | PASS | Refused with 401, after a database lookup |
+| Live MFA step without a password first | PASS | Refused with 401 |
+| Live HTTP address | PASS | Redirects to HTTPS |
+| Live sign-up with a real account | PASS | Done by the owner; the server returned 201 |
+| Live login with the right password | PASS | Done by the owner; 200 |
+| Live MFA setup with a phone | PASS | Done by the owner; the code was accepted with 200 |
+| Live add expense, expense list and dashboard data | PASS | Done by the owner; 201 and 200, and the expense appears in the list |
+| Live edit, delete and logout | PASS | Done by the owner; each returned 200 |
+| Live wrong password on a real account | PASS | Refused with 401 |
+| Live limit on wrong passwords | PASS | After 5 wrong passwords the next login returned 429 |
+| Live second login, which asks only for a code | PASS | Done by the owner after the block ended; 200 |
+| Live wrong MFA code | PASS | Three wrong codes were refused with 401, then the right one was accepted |
+| Live missing limit on MFA codes (E15) | NOT TESTED | Only three wrong codes were tried, which is below the planned limit of five |
+| Live expense with a very large amount (E14) | FAIL | 500, and nothing was saved. The fix is on the branch and not live yet |
 | Add, edit, delete expense | PASS locally | Integration test |
 | Data isolation | PASS locally | Second user got 404 |
 | Dashboard | PASS locally | Totals checked |
-| Production frontend, public access | FAIL | 503 on every page |
-| Live health endpoint | FAIL | 503 |
+| Production frontend, public access | PASS | `/` and `/login` returned 200 |
+| Live health endpoint | PASS | `/health` returned 200 |
 | Health endpoint | PASS locally | Returned 200 |
-| GitHub Actions CI (new version) | PENDING | Needs a push and pull request |
-| GitHub Actions CD (new version) | PENDING | Needs a merge |
+| GitHub Actions CI | PASS | Tests, build and Gunicorn in runs 5, 8 and 9 |
+| GitHub Actions CD | FAIL | Run 9 deployed, but its last check ran before the database was connected. No fully green run yet |
 
-The database tests used a temporary local database, which was removed. TLS was tested against the real TiDB address with a made-up user name, so no password was used:
+The database tests used a temporary local database, which was removed. TLS was first tested against the real TiDB address with a made-up user name, so no password was used. The same test against the Azure MySQL server also accepted the certificate and refused the made-up user:
 
 | Connection | Result |
 |---|---|
@@ -202,37 +320,38 @@ The database tests used a temporary local database, which was removed. TLS was t
 
 | Item | Status |
 |---|---|
-| Phase 6: Deploy | PENDING |
+| Phase 6: Deploy | PENDING: the app is live and used; a green pipeline run is missing |
 | Phase 7: Maintain, two issues and one fix after go-live | PENDING, nothing logged yet |
 | Repository link | PASS, the repository is public |
-| Live Azure URL | FAIL, address known but the app returns 503 |
-| README | PENDING, live URL to be added |
+| Live Azure URL | PASS, the app and database respond |
+| README | PASS, live URL added |
 | Demo script | PASS, see `DEMO_GUIDE.md` |
 
 ### Weaknesses seen in code review, before go-live
 
-These are not fixed. They were found before go-live, so an issue about them must say so.
+E14 and E15 are fixed in code. One is left: the counter for wrong passwords and codes is in memory, so a restart clears it.
 
-- Wrong MFA codes have no attempt limit.
-- The login attempt counter is in memory, so a restart clears it.
-- The API does not check maximum lengths or amounts, so a very large amount would probably return error 500.
+### Findings after go-live
+
+| # | Type | Finding on the live app | Status |
+|---|---|---|---|
+| 1 | Bug | Saving a very large amount shows `Request failed (500)` (E14) | Fixed on the branch, not live. Issue to be logged |
+| 2 | Improvement | When login is blocked, the page always says "try again in 5 minutes", not how much time is left. The owner had to retry four times | Open. Issue to be logged |
 
 ## 9. Summary
 
-**Works:** backend, frontend build, MFA, data isolation and verified TLS on this computer.
+**Works live:** all pages, the database connection with verified TLS, sign-up, login, MFA setup, adding, listing, editing and deleting expenses, logout, the limit on wrong passwords, and refusal of requests without login.
 
-**Broken:** the live Azure app (E7).
+**Works locally only:** the fixes for E14 and E15.
 
-**Not proven:** the new pipeline on GitHub.
+**Not proven yet:** the fixes for E14 and E15 on the live app, and a fully green deployment run.
 
-**Manual steps left:**
+**Steps left:**
 
-1. Sign in to TiDB Cloud so the firewall rules can be checked.
-2. Open the pull request. The branch is already pushed.
-3. Approve the merge to `main`.
-4. Test sign-up and MFA on the live site with your phone.
-5. After the live app connects, remove the broad TiDB rule.
-6. Log two real findings from the live app and fix one.
+1. The owner logs the two findings from section 8 as GitHub issues.
+2. The owner opens a pull request for `fix/input-and-mfa-limits` and merges it. That run should also be the first green deployment.
+3. Try the very large amount again on the live app. It should give a clear message instead of error 500.
+4. Before 27 January 2027, decide what to do with the MySQL server so it does not cost money.
 
 ## 10. Action log
 
@@ -248,3 +367,16 @@ These are not fixed. They were found before go-live, so an issue about them must
 | 2026-12-31 | Viewed Azure app, settings names, logs, resources and subscription | E7 confirmed. Nothing changed |
 | 2026-12-31 | Requested `/`, `/health`, `/login` and `/api/auth/me` on the live app | All returned 503 |
 | 2026-12-31 | Saved the Startup Command and `SCM_DO_BUILD_DURING_DEPLOYMENT` in Azure | Both saved. Existing settings not changed. Live app still down until the next deployment |
+| 2026-12-31 | PR 23 merged by the owner; run 8 deployed | Live app started, database still refused (E12) |
+| 2026-12-31 | Created the Azure MySQL server after checking cost and credit | Created |
+| 2026-12-31 | Changed the CA file and merged `feature/azure-mysql` into `main` with approval | Run 9 deployed; its database check failed (E13) |
+| 2026-12-31 | Added 43 firewall rules and changed four app settings; the owner entered the password and created the tables | `users` and `expenses` exist |
+| 2026-12-31 | Read the app's error numbers in the Azure log | `errno=2003`, so the firewall was the cause (E13) |
+| 2026-12-31 | Fixed E14 and E15 and pushed `fix/input-and-mfa-limits` | 55 tests passed. Not merged or deployed |
+| 2026-12-31 | All 43 firewall rules finished | The error changed from 2003 to 1045 (E17) |
+| 2026-12-31 | The owner entered the database password again | Live database connected |
+| 2026-12-31 | Ran the live checks that need no password | All passed, section 7 |
+| 2026-12-31 | The owner signed up, logged in, set up MFA and added an expense on the live app | All worked |
+| 2026-12-31 | The owner edited and deleted the expense, logged out and entered wrong passwords | All worked; login was blocked after 5 wrong passwords |
+| 2026-12-31 | The owner logged in again after the block, with three wrong MFA codes and then the right one | Worked |
+| 2026-12-31 | The owner tried to save a very large amount on the live app | Error 500, which confirms E14 |
