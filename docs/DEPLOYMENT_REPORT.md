@@ -321,7 +321,7 @@ The database tests used a temporary local database, which was removed. TLS was f
 | Item | Status |
 |---|---|
 | Phase 6: Deploy | PASS |
-| Phase 7: Maintain, two issues and one fix after go-live | PENDING: two findings and one fix are done, but the GitHub issues are not logged yet |
+| Phase 7: Maintain, two issues and one fix after go-live | PASS: issues 25 and 26 are logged, and 25 is fixed |
 | Repository link | PASS, the repository is public |
 | Live Azure URL | PASS, the app and database respond |
 | README | PASS, live URL added |
@@ -335,8 +335,8 @@ E14 and E15 are fixed in code. One is left: the counter for wrong passwords and 
 
 | # | Type | Finding on the live app | Status |
 |---|---|---|---|
-| 1 | Bug | Saving a very large amount shows `Request failed (500)` (E14) | Fixed in PR 24 and confirmed live. Issue to be logged. PR 24 says "Closes #24", which is its own number, so it closed no issue |
-| 2 | Improvement | When login is blocked, the page always says "try again in 5 minutes", not how much time is left. The owner had to retry four times | Open. Issue to be logged |
+| 1 | Bug | Saving a very large amount shows `Request failed (500)` (E14) | Issue 25. Fixed in PR 24 and confirmed live. The issue was logged after the merge, so PR 24 does not link to it |
+| 2 | Improvement | When login is blocked, the page always says "try again in 5 minutes", not how much time is left. The owner had to retry four times | Issue 26, open |
 
 ## 9. Summary
 
@@ -346,9 +346,8 @@ E14 and E15 are fixed in code. One is left: the counter for wrong passwords and 
 
 **Steps left:**
 
-1. The owner logs the two findings from section 8 as GitHub issues and closes the first one with a note that PR 24 fixed it.
-2. Before 27 January 2027, decide what to do with the MySQL server so it does not cost money.
-3. Ask the mentor whether the free trial is accepted in place of Azure for Students.
+1. Before 27 January 2027, decide what to do with the MySQL server so it does not cost money.
+2. Ask the mentor whether the free trial is accepted in place of Azure for Students.
 
 ## 10. Action log
 
@@ -379,3 +378,4 @@ E14 and E15 are fixed in code. One is left: the counter for wrong passwords and 
 | 2026-12-31 | The owner tried to save a very large amount on the live app | Error 500, which confirms E14 |
 | 2026-12-31 | The owner opened and merged PR 24 | Run 11 was green: tests, deployment and live checks |
 | 2026-12-31 | The owner tried the very large amount again on the live app | Clear message, 400 instead of 500 |
+| 2026-12-31 | The owner logged issues 25 and 26 on GitHub | Both checked |

@@ -22,4 +22,4 @@
 - [x] PR 24: input limits and MFA code limit -> `main` (first fully green deployment)
 - [x] Production database moved to Azure Database for MySQL; live app tested with a real account
 - [x] Post-launch: fix 1 finding (very large amount caused error 500)
-- [ ] Post-launch: log the 2 findings as GitHub Issues
+- [x] Post-launch: log the 2 findings as GitHub Issues (#25 fixed, #26 open)
