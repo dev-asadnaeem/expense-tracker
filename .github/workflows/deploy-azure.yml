@@ -87,7 +87,7 @@ jobs:
           cp -r client/dist package/dist
           find package -name __pycache__ -type d -prune -exec rm -rf {} +
           test -f package/dist/index.html
-          test -f package/certs/isrgrootx1.pem
+          test -f package/certs/database-ca.pem
           if find package -name '.env*' | grep -q .; then
             echo "::error::.env file found in the deployment package"
             exit 1

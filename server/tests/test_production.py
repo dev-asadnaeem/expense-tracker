@@ -1,5 +1,6 @@
 """Checks for the things that only matter once the app runs on Azure."""
 import os
+import ssl
 
 import mysql.connector
 import pytest
@@ -19,6 +20,20 @@ def test_remote_database_always_uses_verified_tls():
     assert options["ssl_verify_identity"] is True
     assert options["ssl_ca"] == DEFAULT_CA_PATH
     assert os.path.isfile(DEFAULT_CA_PATH)
+
+
+def test_ca_file_trusts_azure_mysql_and_tidb():
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.load_verify_locations(DEFAULT_CA_PATH)
+    names = {
+        dict(part[0] for part in cert["subject"])["commonName"]
+        for cert in context.get_ca_certs()
+    }
+    assert names == {
+        "ISRG Root X1",
+        "DigiCert Global Root G2",
+        "Microsoft RSA Root Certificate Authority 2017",
+    }
 
 
 def test_production_settings_are_secure(monkeypatch):
