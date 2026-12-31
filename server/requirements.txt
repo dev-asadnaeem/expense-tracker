@@ -7,4 +7,3 @@ pyotp==2.9.0
 qrcode[pil]==8.0
 cryptography==44.0.0
 gunicorn==23.0.0
-pytest==8.3.4
