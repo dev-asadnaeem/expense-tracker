@@ -26,6 +26,7 @@ from app.models import (
     set_user_mfa_secret,
     update_expense,
 )
+from app.validation import account_limit_error, expense_limit_error
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 
@@ -50,6 +51,9 @@ def api_register():
 
     if not name or not email or not password or not confirm_password:
         return jsonify({"error": "All fields are required."}), 400
+    limit_error = account_limit_error(name, email)
+    if limit_error:
+        return jsonify({"error": limit_error}), 400
     if len(password) < 8:
         return jsonify({"error": "Password must be at least 8 characters long."}), 400
     if password != confirm_password:
@@ -127,12 +131,18 @@ def api_mfa_verify():
         session.clear()
         return jsonify({"error": "MFA not configured."}), 401
 
+    rate_key = f"mfa:{user_id}"
+    if _is_rate_limited(rate_key):
+        return jsonify({"error": "Too many wrong codes. Please try again in 5 minutes."}), 429
+
     data = request.get_json(silent=True) or {}
     code = str(data.get("code", "")).strip()
     secret = decrypt_mfa_secret(user["mfa_secret"])
     if not verify_totp_code(secret, code):
+        _record_failed_attempt(rate_key)
         return jsonify({"error": "Invalid 6-digit authenticator code."}), 401
 
+    _clear_failed_attempts(rate_key)
     session.pop("pending_mfa_user_id", None)
     session["user_id"] = user_id
     session["user_name"] = user["name"]
@@ -173,6 +183,9 @@ def _validate_expense_payload(data: dict):
         return None, "Amount must be a valid number."
     if amount <= 0:
         return None, "Amount must be greater than zero."
+    limit_error = expense_limit_error(title, amount)
+    if limit_error:
+        return None, limit_error
     try:
         date.fromisoformat(expense_date)
     except ValueError:

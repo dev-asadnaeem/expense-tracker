@@ -172,5 +172,5 @@ jobs:
 
           check "Flask is running" /health '"status":"ok"'
           check "React page loads" / 'id="root"'
-          check "TiDB is connected" /health/db '"database":"ok"'
+          check "Database is connected" /health/db '"database":"ok"'
           echo "Live and healthy: $APP_URL" >> "$GITHUB_STEP_SUMMARY"
